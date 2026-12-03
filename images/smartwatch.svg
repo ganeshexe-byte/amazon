@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2a36"/><stop offset="1" stop-color="#05090d"/></linearGradient></defs><ellipse cx="200" cy="354" rx="120" ry="13" fill="#0f1111" opacity=".14"/>
+<rect x="160" y="26" width="80" height="130" rx="22" fill="#232f3e"/>
+<rect x="160" y="244" width="80" height="130" rx="22" fill="#232f3e"/>
+<g fill="#37475a"><circle cx="200" cy="296" r="4"/><circle cx="200" cy="316" r="4"/><circle cx="200" cy="336" r="4"/></g>
+<rect x="278" y="172" width="12" height="36" rx="6" fill="#ff9900"/>
+<rect x="116" y="116" width="168" height="168" rx="46" fill="#131921" stroke="#37475a" stroke-width="4"/>
+<rect x="130" y="130" width="140" height="140" rx="34" fill="url(#s)"/>
+<circle cx="200" cy="200" r="60" stroke="#ff9900" stroke-width="8" stroke-linecap="round" stroke-dasharray="280 97" transform="rotate(-90 200 200)"/>
+<circle cx="200" cy="200" r="47" stroke="#00c2d6" stroke-width="7" stroke-linecap="round" stroke-dasharray="190 105" transform="rotate(-90 200 200)"/>
+<text x="200" y="207" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#fff">10:09</text>
+<text x="200" y="226" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#febd69" letter-spacing="1">THU 19</text></svg>

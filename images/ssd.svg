@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none"><defs><linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc864"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs><ellipse cx="200" cy="354" rx="120" ry="13" fill="#0f1111" opacity=".14"/>
+<g transform="rotate(-8 200 200)"><rect x="96" y="70" width="208" height="250" rx="32" fill="url(#o)"/>
+<rect x="96" y="70" width="208" height="74" rx="32" fill="#131921"/><rect x="96" y="104" width="208" height="40" fill="#131921"/>
+<circle cx="272" cy="107" r="6" fill="#ff9900"/>
+<text x="122" y="113" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#fff" letter-spacing="2">PORTABLE SSD</text>
+<text x="200" y="240" text-anchor="middle" font-family="Arial,sans-serif" font-size="72" font-weight="800" fill="#131921">1TB</text>
+<text x="200" y="272" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#131921" fill-opacity=".7" letter-spacing="2">1050 MB/s</text>
+<rect x="170" y="302" width="60" height="10" rx="5" fill="#232f3e"/></g></svg>

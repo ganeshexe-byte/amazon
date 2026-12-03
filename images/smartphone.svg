@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none"><defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9900"/><stop offset=".55" stop-color="#c7511f"/><stop offset="1" stop-color="#232f3e"/></linearGradient>
+<clipPath id="sc"><rect x="132" y="47" width="136" height="290" rx="27"/></clipPath></defs><ellipse cx="200" cy="354" rx="120" ry="13" fill="#0f1111" opacity=".14"/>
+<rect x="272" y="130" width="5" height="46" rx="2.5" fill="#37475a"/>
+<rect x="123" y="38" width="154" height="308" rx="34" fill="#131921" stroke="#37475a" stroke-width="3"/>
+<g clip-path="url(#sc)"><rect x="132" y="47" width="136" height="290" fill="url(#w)"/>
+<circle cx="236" cy="262" r="74" fill="#fff" fill-opacity=".1"/><circle cx="150" cy="310" r="46" fill="#fff" fill-opacity=".08"/>
+<polygon points="132,47 210,47 132,210" fill="#fff" fill-opacity=".07"/>
+<text x="200" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="46" font-weight="300" fill="#fff">9:41</text>
+<text x="200" y="164" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#fff" fill-opacity=".85">Thursday, 19 November</text>
+<rect x="148" y="196" width="104" height="46" rx="14" fill="#fff" fill-opacity=".22"/><rect x="148" y="252" width="104" height="46" rx="14" fill="#fff" fill-opacity=".14"/></g>
+<circle cx="200" cy="64" r="5" fill="#0f1111"/></svg>
