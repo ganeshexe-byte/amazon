@@ -28,15 +28,16 @@
 
   /* Photos: real photos saved by get-photos.mjs (listed in photos.js) win; otherwise
      phones use the drawn art and everything else uses Unsplash with an SVG fallback. */
+  const artOf = (p, i) => (p.art && p.art.kind) ? window.itemArt(p, i) : window.phoneArt(p, i);   // drawn product art: phones use phoneArt, everything else itemArt
   const localList = p => (window.LOCAL_PHOTOS && window.LOCAL_PHOTOS[p.id]) || null;
   const STOCK_PHOTOS = true;    // true = Unsplash photos for non-phone products; false = the designed illustrations (images/*.svg). Phones always use the drawn art.
   const nPhotos = p => localList(p) ? localList(p).length : (p.art || STOCK_PHOTOS) ? p.photos.length : 1;
   const photo = (p, i = 0, w = 900) => {
     const L = localList(p); if (L) return L[i % L.length];
-    if (p.art) return window.phoneArt(p, i);
+    if (p.art) return artOf(p, i);
     return STOCK_PHOTOS ? `https://images.unsplash.com/photo-${p.photos[i % p.photos.length]}?auto=format&fit=crop&w=${w}&q=80` : `images/${p.fallback}.svg`;
   };
-  const fallbackSrc = p => p.art ? window.phoneArt(p, 0) : `images/${p.fallback}.svg`;
+  const fallbackSrc = p => p.art ? artOf(p, 0) : `images/${p.fallback}.svg`;
   window.__fb = id => fallbackSrc(byId[id]);              // used by inline onerror handlers
   const onErr = p => (p.art && !localList(p)) ? '' : `onerror="this.onerror=null;this.src=__fb('${p.id}');if(this.src.indexOf('data:')!==0)this.classList.add('is-fallback')"`;
   const img = (p, i, w, extra = '') => `<img src="${photo(p, i, w)}" alt="${esc(p.alt)}" ${extra} ${onErr(p)}>`;
@@ -138,7 +139,7 @@
         <div><h4>Help</h4><ul><li><a href="account.html">Your account</a></li><li><a href="account.html#orders">Track orders</a></li><li><a href="help.html#returns">Returns centre</a></li><li><a href="help.html">Contact us</a></li></ul></div>
       </div>
       <div class="footer__bar">
-        <p>Redesign concept for portfolio use — not affiliated with Amazon. Photos from Unsplash and Wikimedia Commons (credits in images/products/CREDITS.md); where no photo is available, original illustrations are used. Brand names are used for illustration only; prices, ratings and counts are sample content.</p>
+        <p>Redesign concept for portfolio use — not affiliated with Amazon. Photos from Unsplash; phones and other items without a photo are original illustrations drawn in code. Brand names are used for illustration only; prices, ratings and counts are sample content.</p>
       </div>
     </footer>
 
@@ -359,10 +360,10 @@
     'Lifestyle & More': ['Grocery & Gourmet', 'Sports & Fitness', 'Books', 'Toys & Games', 'Pet Supplies', 'Car & Bike', 'Stationery', 'Gift Cards']
   };
   const TILES = [
-    { t: 'Work & study setup', s: 'Laptops, drives, bags', cat: 'computers', id: 'apple-macbook-air-m3', photo: 1 },
-    { t: 'Sound that moves you', s: 'Headphones, earbuds, speakers', cat: 'audio', id: 'sony-wh-1000xm5', photo: 1 },
-    { t: 'Fitness & wearables', s: 'Watches, shoes, phones', cat: 'wearables', id: 'apple-watch-se', photo: 0 },
-    { t: 'Smart home & kitchen', s: 'Coffee machines and more', cat: 'home', id: 'philips-3200-espresso', photo: 1 }
+    { t: 'Work & study setup', s: 'Laptops, storage, monitors', need: 'work', id: 'apple-macbook-air-m3', photo: 1 },
+    { t: 'Sound that moves you', s: 'Speakers, earbuds, soundbars', need: 'sound', id: 'sony-wh-1000xm5', photo: 1 },
+    { t: 'Fitness & wearables', s: 'Watches, bands, shoes', need: 'fitness', id: 'apple-watch-se', photo: 0 },
+    { t: 'Smart home & kitchen', s: 'Appliances, coffee, cleaning', need: 'kitchen', id: 'philips-3200-espresso', photo: 1 }
   ];
 
   function renderHero() {
@@ -480,7 +481,7 @@
     });
     $('#seeAll').innerHTML = `Browse all ${CATS.mobiles} by brand ${ICON.arrow}`;
     $('#tiles').innerHTML = TILES.map((t, i) => `
-      <a class="tile reveal" style="--i:${i}" href="category.html?cat=${t.cat}">
+      <a class="tile reveal" style="--i:${i}" href="need.html?need=${t.need}">
         ${img(byId[t.id], t.photo, 800, 'loading="lazy"')}
         <span class="tile__txt"><b>${t.t}</b><small>${t.s}</small></span><span class="tile__go">${ICON.arrow}</span>
       </a>`).join('');
