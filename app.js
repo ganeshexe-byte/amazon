@@ -46,6 +46,10 @@
     el.onerror = () => { el.onerror = null; el.src = fallbackSrc(p); if (!p.art) el.classList.add('is-fallback'); };
     el.src = photo(p, i, w);
   }
+  const centerTab = (el, smooth = true) => {                // scroll a tab bar sideways only — never move the page itself
+    const box = el && el.parentElement; if (!box) return;
+    box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+  };
   const badgeCls = p => p.badge === 'Best seller' ? 'best' : (p.badge === 'New' || p.badge === 'Flagship') ? 'new' : 'deal';
   const hasOff = p => p.mrp > p.price;
   const stars = r => `<span class="stars" style="--r:${r}" role="img" aria-label="${r} out of 5 stars"></span>`;
@@ -93,6 +97,14 @@
      2. SHARED LAYOUT  (header, footer, cart drawer, about)
      ========================================================== */
   const NAV = Object.entries(CATS);
+
+  const MI = {                                              // bottom-bar icons
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.200 2 8 6"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.400"/><circle cx="18" cy="20" r="1.400"/><path d="M2 3h3l2.400 12.200a1.500 1.500 0 0 0 1.500 1.200h8.700a1.500 1.500 0 0 0 1.500-1.100L21 8H6"/></svg>'
+  };
 
   function mountLayout() {
     $('#siteHeader').outerHTML = `
@@ -150,6 +162,39 @@
       <div class="drawer__foot" id="cartFoot"></div>
     </aside>
     <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+    <nav class="bnav" id="bnav" aria-label="Mobile navigation">
+      <a href="index.html" class="bnav__i" data-b="home">${MI.home}<span>Home</span></a>
+      <button type="button" class="bnav__i" data-b="menu" aria-haspopup="dialog">${MI.grid}<span>Categories</span></button>
+      <button type="button" class="bnav__i" data-b="search">${MI.search}<span>Search</span></button>
+      <a href="${getUser() ? 'account.html' : 'login.html'}" class="bnav__i" data-b="account">${MI.user}<span>Account</span></a>
+      <button type="button" class="bnav__i" data-b="cart">${MI.cart}<span>Cart</span><em class="bnav__n" id="bnavCount" hidden></em></button>
+    </nav>
+    <div class="msheet" id="msheet" hidden>
+      <div class="msheet__bg" data-close></div>
+      <div class="msheet__panel" role="dialog" aria-modal="true" aria-labelledby="msT" tabindex="-1">
+        <div class="msheet__grab" aria-hidden="true"></div>
+        <div class="msheet__head"><h2 id="msT">Menu</h2><button class="icon-btn" type="button" data-close aria-label="Close menu">${ICON.close}</button></div>
+        <div class="msheet__body">
+          <a class="msheet__me" href="${getUser() ? 'account.html' : 'login.html'}">
+            <span class="av" aria-hidden="true">${getUser() ? esc(getUser().name.trim()[0].toUpperCase()) : MI.user}</span>
+            <span class="msheet__who"><b>${getUser() ? 'Hello, ' + esc(getUser().name.split(' ')[0]) : 'Sign in'}</b><small>${getUser() ? 'Your account, orders and wish list' : 'Orders, wish list and faster checkout'}</small></span>${ICON.right}
+          </a>
+          ${window.NEEDS ? `<h3>Shop by need</h3><div class="msheet__chips">${Object.entries(window.NEEDS).map(([k, n]) => `<a class="mchip" href="need.html?need=${k}">${esc(n.label)}${ICON.right}</a>`).join('')}</div>` : ''}
+          <h3>Departments</h3>
+          <ul class="msheet__list">${NAV.map(([k, l]) => `<li><a href="category.html?cat=${k}">${l}${ICON.right}</a></li>`).join('')}</ul>
+          <h3>Your account &amp; help</h3>
+          <ul class="msheet__list">
+            <li><a href="account.html#orders">Your orders${ICON.right}</a></li>
+            <li><a href="account.html#wishlist">Wish list${ICON.right}</a></li>
+            <li><a href="account.html#addresses">Addresses${ICON.right}</a></li>
+            <li><a href="help.html">Help centre — talk to a person${ICON.right}</a></li>
+            <li><a href="help.html#returns">Returns centre${ICON.right}</a></li>
+          </ul>
+          <button class="msheet__about" type="button" data-about>${ICON.spark}About this redesign</button>
+        </div>
+      </div>
+    </div>
 
     <button class="about-fab" id="aboutBtn" type="button">${ICON.spark}<span>About this redesign</span></button>
     <dialog class="about" id="about" aria-labelledby="aboutT">
@@ -449,7 +494,7 @@
     activeCat = cat;
     $$('.tab').forEach(t => { const a = t.dataset.cat === cat; t.setAttribute('aria-selected', String(a)); t.tabIndex = a ? 0 : -1; });
     moveInd();
-    const tab = $(`.tab[data-cat="${cat}"]`); if (tab) tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    const tab = $(`.tab[data-cat="${cat}"]`); if (tab) centerTab(tab);
     let n = 0;
     $$('#dealGrid .card').forEach(card => {
       const show = cat === 'all' || card.dataset.cat === cat;
@@ -764,7 +809,7 @@
       active = b;
       $$('.tab').forEach(t => { const on = t.dataset.brand === b; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
       moveInd();
-      const tab = $(`.tab[data-brand="${CSS.escape(b)}"]`); if (tab) tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      const tab = $(`.tab[data-brand="${CSS.escape(b)}"]`); if (tab) centerTab(tab);
       let n = 0;
       cards.forEach(c => {
         const show = b === 'all' || c.dataset.brand === b;
@@ -1087,6 +1132,23 @@
     tick(); setInterval(tick, 1000);
   }
 
+  /* ---- mobile: bottom bar + menu sheet ---- */
+  function initMobileNav() {
+    const sheet = $('#msheet'), panel = $('.msheet__panel', sheet); let last = null;
+    const open = () => { last = document.activeElement; sheet.hidden = false; document.body.classList.add('is-locked'); requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add('is-open'); panel.focus({ preventScroll: true }); })); };
+    const close = () => { sheet.classList.remove('is-open'); document.body.classList.remove('is-locked'); setTimeout(() => { sheet.hidden = true; }, reduceMotion ? 0 : 340); if (last && last.focus) last.focus({ preventScroll: true }); };
+    $('#bnav [data-b="menu"]').addEventListener('click', open);
+    sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-about]')) { close(); $('#about').showModal(); } });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
+    $('#bnav [data-b="search"]').addEventListener('click', () => { scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); setTimeout(() => $('#q').focus({ preventScroll: true }), reduceMotion ? 0 : 280); });
+    $('#bnav [data-b="cart"]').addEventListener('click', () => $('#cartBtn').click());
+    const cnt = $('#cartCount'), n = $('#bnavCount');
+    const sync = () => { const v = parseInt(cnt.textContent, 10) || 0; n.textContent = v > 9 ? '9+' : v; n.hidden = !v; };
+    new MutationObserver(sync).observe(cnt, { childList: true, characterData: true, subtree: true }); sync();
+    const cur = { home: 'home', account: 'account', login: 'account', cart: 'cart' }[PAGE];
+    if (cur) { const el = $(`#bnav [data-b="${cur}"]`); el.classList.add('is-active'); el.setAttribute('aria-current', 'page'); }
+  }
+
   function initGlobal() {
     // theme switch
     applyTheme(root.dataset.theme || 'light');
@@ -1146,7 +1208,7 @@
      ========================================================== */
   // helpers shared with orders.js (cart, checkout, tracking, cancellation, help centre)
   const A = {
-    P, img, cardHTML, toast, wish, reduceMotion, getUser,
+    centerTab, P, img, cardHTML, toast, wish, reduceMotion, getUser,
     getCart: () => cart,
     setCart: c => { cart = c; saveCart(); }
   };
@@ -1154,6 +1216,7 @@
   initSearch();
   initCart();
   initGlobal();
+  initMobileNav();
   if (PAGE === 'home') renderHome();
   if (PAGE === 'product') renderProduct();
   if (PAGE === 'category') renderCategory();

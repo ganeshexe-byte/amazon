@@ -534,7 +534,7 @@
       active = k;
       subs.forEach(b => { const on = b.dataset.sub === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
       const cur = subs.find(b => b.dataset.sub === k);
-      if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest', behavior: A.reduceMotion ? 'auto' : 'smooth' });
+      if (cur) A.centerTab(cur);
       info.innerHTML = infoHTML(k); info.classList.remove('is-in'); void info.offsetWidth; info.classList.add('is-in');
       let n = 0;
       cards.forEach(c => {
