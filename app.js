@@ -83,22 +83,25 @@
   }
   function setTheme(t, x, y) {
     try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
-    if (reduceMotion || !document.body.animate) return applyTheme(t);
-    // one big circle in the new page colour grows from the switch (transform only — no full-page repaint),
-    // the theme changes while the screen is covered, then the circle fades away
-    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const wipe = document.createElement('div');
-    wipe.className = 'themewipe';
-    wipe.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px;background:${t === 'dark' ? '#0a0e13' : '#f1f3f6'}`;
-    document.body.appendChild(wipe);
-    const grow = wipe.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
-    grow.onfinish = () => {
-      applyTheme(t);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const out = wipe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
-        out.onfinish = () => wipe.remove();
-      }));
-    };
+    if (reduceMotion) return applyTheme(t);
+    if (document.startViewTransition) {
+      // the old page stays on screen while the new theme reveals over it — the screen never blanks
+      const phone = matchMedia('(max-width: 760px)').matches;
+      root.classList.add('theme-vt'); if (phone) root.classList.add('theme-vt--fade');
+      const vt = document.startViewTransition(() => applyTheme(t));
+      vt.updateCallbackDone.catch(() => {});
+      vt.ready.then(() => {
+        if (phone) return;                                   // phones: a plain cross-fade is lighter than the circle
+        const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+      }).catch(() => {});
+      vt.finished.catch(() => {}).finally(() => root.classList.remove('theme-vt', 'theme-vt--fade'));
+      return;
+    }
+    // browsers without View Transitions: cross-fade the colours in place
+    root.classList.add('theme-fade'); applyTheme(t);
+    setTimeout(() => root.classList.remove('theme-fade'), 500);
   }
 
   /* ==========================================================

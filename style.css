@@ -1392,8 +1392,6 @@ body.is-locked { overflow: hidden; }
 /* lift hover effects onto their own layer only while hovering */
 .card:hover, .sub:hover, .needswitch__a:hover { will-change: transform; }
 
-/* theme switch: a single GPU-scaled circle instead of a full-page snapshot */
-.themewipe { position: fixed; z-index: 9999; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
 /* product photos that scale on hover keep their own layer, so the SVG art is not re-rasterised every frame */
 .card__img img { will-change: transform; }
 
@@ -1403,3 +1401,11 @@ body.is-locked { overflow: hidden; }
   .catbar .catbar__deal { background: rgba(255,153,0,.16); box-shadow: inset 0 0 0 1px rgba(255,153,0,.5); }
   .catbar .catbar__deal::after { order: -1; }
 }
+
+/* theme switch: the old page stays visible, the new theme reveals over it (circle on desktop, cross-fade on phones) */
+html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt--fade::view-transition-new(root) { animation: vtFade .35s ease-out both; }
+@keyframes vtFade { from { opacity: 0; } to { opacity: 1; } }
+html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { animation-play-state: paused !important; }
+/* fallback for browsers without View Transitions */
+html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease, stroke .4s ease !important; }
