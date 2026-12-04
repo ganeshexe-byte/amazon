@@ -20,11 +20,13 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+  const NF = new Intl.NumberFormat('en-IN'), DF = {};   // formatters are built once — toLocale*String is slow
+  const dfmt = o => { const k = JSON.stringify(o); return DF[k] || (DF[k] = new Intl.DateTimeFormat('en-IN', o)); };
+  const inr = n => '₹' + NF.format(Math.round(n));
   const prod = id => (window.PRODUCTS || []).find(p => p.id === id);
-  const fmtD = (ts, o) => new Date(ts).toLocaleDateString('en-IN', o || { day: 'numeric', month: 'short' });
-  const fmtDW = ts => new Date(ts).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  const fmtT = ts => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const fmtD = (ts, o) => dfmt(o || { day: 'numeric', month: 'short' }).format(new Date(ts));
+  const fmtDW = ts => dfmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(ts));
+  const fmtT = ts => dfmt({ hour: 'numeric', minute: '2-digit' }).format(new Date(ts));
   const fmtDT = ts => `${fmtD(ts)}, ${fmtT(ts)}`;
   const qs = k => new URLSearchParams(location.search).get(k);
   const uid = (pre, n = 4) => pre + Math.floor(Math.random() * 10 ** n).toString().padStart(n, '0');

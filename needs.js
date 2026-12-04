@@ -536,12 +536,13 @@
       const cur = subs.find(b => b.dataset.sub === k);
       if (cur) A.centerTab(cur);
       info.innerHTML = infoHTML(k); info.classList.remove('is-in'); void info.offsetWidth; info.classList.add('is-in');
-      let n = 0;
+      let n = 0; const replay = [];
       cards.forEach(c => {
         const show = k === 'all' || c.dataset.sub === k;
         c.hidden = !show;
-        if (show) { c.style.setProperty('--d', (n++ * 55) + 'ms'); c.classList.add('in'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+        if (show) { c.style.setProperty('--d', (n++ * 55) + 'ms'); c.classList.add('in'); c.classList.remove('pop'); replay.push(c); }
       });
+      A.flushPop(replay);
       try { history.replaceState(null, '', k === 'all' ? `need.html?need=${key}` : `need.html?need=${key}&sub=${k}`); } catch (e) { /* file:// */ }
       if (scroll) nav.scrollIntoView({ behavior: A.reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }

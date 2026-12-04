@@ -17,10 +17,11 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- helpers ---------- */
-  const inr = n => '₹' + n.toLocaleString('en-IN');
+  const INR = new Intl.NumberFormat('en-IN'), ETA = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });   // built once — toLocaleString is slow
+  const inr = n => '₹' + INR.format(n);
   const off = p => Math.round((1 - p.price / p.mrp) * 100);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const eta = d => new Date(Date.now() + d * 864e5).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const eta = d => ETA.format(new Date(Date.now() + d * 864e5));
   const store = {                                         // localStorage that never throws
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
@@ -40,7 +41,7 @@
   const fallbackSrc = p => p.art ? artOf(p, 0) : `images/${p.fallback}.svg`;
   window.__fb = id => fallbackSrc(byId[id]);              // used by inline onerror handlers
   const onErr = p => (p.art && !localList(p)) ? '' : `onerror="this.onerror=null;this.src=__fb('${p.id}');if(this.src.indexOf('data:')!==0)this.classList.add('is-fallback')"`;
-  const img = (p, i, w, extra = '') => `<img src="${photo(p, i, w)}" alt="${esc(p.alt)}" ${extra} ${onErr(p)}>`;
+  const img = (p, i, w, extra = '') => `<img src="${photo(p, i, w)}" alt="${esc(p.alt)}" decoding="async" ${extra} ${onErr(p)}>`;
   function setSrc(el, p, i, w) {                          // swap a photo and keep the fallback working
     el.classList.remove('is-fallback');
     el.onerror = () => { el.onerror = null; el.src = fallbackSrc(p); if (!p.art) el.classList.add('is-fallback'); };
@@ -50,6 +51,7 @@
     const box = el && el.parentElement; if (!box) return;
     box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
   };
+  const flushPop = list => { if (!list.length) return; void list[0].offsetWidth; list.forEach(c => c.classList.add('pop')); };   // one reflow for the whole batch, not one per card
   const badgeCls = p => p.badge === 'Best seller' ? 'best' : (p.badge === 'New' || p.badge === 'Flagship') ? 'new' : 'deal';
   const hasOff = p => p.mrp > p.price;
   const stars = r => `<span class="stars" style="--r:${r}" role="img" aria-label="${r} out of 5 stars"></span>`;
@@ -81,16 +83,22 @@
   }
   function setTheme(t, x, y) {
     try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
-    if (!document.startViewTransition || reduceMotion) return applyTheme(t);
+    if (reduceMotion || !document.body.animate) return applyTheme(t);
+    // one big circle in the new page colour grows from the switch (transform only — no full-page repaint),
+    // the theme changes while the screen is covered, then the circle fades away
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    root.classList.add('theme-vt');
-    const vt = document.startViewTransition(() => applyTheme(t));
-    vt.updateCallbackDone.catch(() => {});
-    vt.ready.then(() => root.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)', pseudoElement: '::view-transition-new(root)' }
-    )).catch(() => {});
-    vt.finished.catch(() => {}).finally(() => root.classList.remove('theme-vt'));
+    const wipe = document.createElement('div');
+    wipe.className = 'themewipe';
+    wipe.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px;background:${t === 'dark' ? '#0a0e13' : '#f1f3f6'}`;
+    document.body.appendChild(wipe);
+    const grow = wipe.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' });
+    grow.onfinish = () => {
+      applyTheme(t);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const out = wipe.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+        out.onfinish = () => wipe.remove();
+      }));
+    };
   }
 
   /* ==========================================================
@@ -370,7 +378,7 @@
       <div class="card__media">
         <a href="product.html?id=${p.id}" class="card__img" tabindex="-1" aria-hidden="true">
           <span class="badge badge--${badge}">${p.badge}</span>
-          ${img(p, 0, 640, 'loading="lazy" decoding="async" width="640" height="640"')}
+          ${img(p, 0, 640, 'loading="lazy" width="640" height="640"')}
         </a>
         ${wishBtn(p.id)}
         <button class="card__add" type="button" data-add="${p.id}">Add to cart</button>
@@ -495,12 +503,13 @@
     $$('.tab').forEach(t => { const a = t.dataset.cat === cat; t.setAttribute('aria-selected', String(a)); t.tabIndex = a ? 0 : -1; });
     moveInd();
     const tab = $(`.tab[data-cat="${cat}"]`); if (tab) centerTab(tab);
-    let n = 0;
+    let n = 0; const replay = [];
     $$('#dealGrid .card').forEach(card => {
       const show = cat === 'all' || card.dataset.cat === cat;
       card.hidden = !show;
-      if (show) { card.style.setProperty('--d', (n++ * 60) + 'ms'); card.classList.add('in'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); }
+      if (show) { card.style.setProperty('--d', (n++ * 60) + 'ms'); card.classList.add('in'); card.classList.remove('pop'); replay.push(card); }
     });
+    flushPop(replay);
     $('#navHome').classList.toggle('is-active', cat === 'all');
     const sa = $('#seeAll'); if (sa) { sa.hidden = cat === 'all'; if (cat !== 'all') { sa.href = `category.html?cat=${cat}`; sa.innerHTML = `Browse all ${CATS[cat]} by brand ${ICON.arrow}`; } }
     if (scroll) $('#deals').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -810,12 +819,13 @@
       $$('.tab').forEach(t => { const on = t.dataset.brand === b; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
       moveInd();
       const tab = $(`.tab[data-brand="${CSS.escape(b)}"]`); if (tab) centerTab(tab);
-      let n = 0;
+      let n = 0; const replay = [];
       cards.forEach(c => {
         const show = b === 'all' || c.dataset.brand === b;
         c.hidden = !show;
-        if (show) { c.style.setProperty('--d', (n++ * 55) + 'ms'); c.classList.add('in'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+        if (show) { c.style.setProperty('--d', (n++ * 55) + 'ms'); c.classList.add('in'); c.classList.remove('pop'); replay.push(c); }
       });
+      flushPop(replay);
       try { history.replaceState(null, '', b === 'all' ? `category.html?cat=${cat}` : `category.html?cat=${cat}&brand=${encodeURIComponent(b)}`); } catch (e) { /* file:// */ }
       if (scroll) $('#brandTabs').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }
@@ -1122,6 +1132,12 @@
     const io = new IntersectionObserver(en => en.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
     els.forEach(e => io.observe(e));
   }
+  function initPause() {                                    // stop looping animations while they are off-screen
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(en => en.forEach(x => x.target.classList.toggle('is-paused', !x.isIntersecting)), { rootMargin: '80px' });
+    $$('.carousel, .needhero, .cart-empty__art, .flowempty__art').forEach(e => io.observe(e));
+    document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('is-paused', document.hidden));
+  }
   function startCountdown() {
     const els = $$('[data-countdown]'); if (!els.length) return;
     const tick = () => {
@@ -1208,7 +1224,7 @@
      ========================================================== */
   // helpers shared with orders.js (cart, checkout, tracking, cancellation, help centre)
   const A = {
-    centerTab, P, img, cardHTML, toast, wish, reduceMotion, getUser,
+    centerTab, flushPop, P, img, cardHTML, toast, wish, reduceMotion, getUser,
     getCart: () => cart,
     setCart: c => { cart = c; saveCart(); }
   };
@@ -1225,4 +1241,5 @@
   if (window.PAGES && window.PAGES[PAGE]) window.PAGES[PAGE](A);
   startCountdown();
   initReveal();
+  initPause();
 })();
