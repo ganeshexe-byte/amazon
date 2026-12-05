@@ -123,6 +123,9 @@
        <circle cx="300" cy="162" r="4" fill="#0d1218"/><text x="300" y="300" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="56" font-weight="700" fill="#fff">8:30</text><path d="M142 340 C220 300 300 360 458 320 V378 H142Z" fill="#fff" opacity=".08"/>` })
   };
 
+  window.ART_SHAPES = SHAPES;   // footwear.js adds its own shapes to this
+  window.ART_UTIL = { shade, grad, dots };
+
   const cache = {};
   window.itemArt = function itemArt(p, i = 0) {
     const key = p.id + ':' + i; if (cache[key]) return cache[key];
