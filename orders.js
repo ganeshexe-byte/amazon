@@ -131,7 +131,7 @@
             <div class="order__info">
               <h3 class="${st.tone === 'done' ? 'is-done' : st.tone === 'live' ? 'is-live' : st.tone === 'bad' ? 'is-bad' : ''}">${st.label}</h3>
               <p class="order__eta">${st.key === 'cancelled' ? 'Refund details are on the order page' : etaText(o)}</p>
-              <ul class="order__items">${o.items.map(i => { const p = prod(i.id); return p ? `<li><a href="product.html?id=${p.id}">${esc(p.brand)} ${esc(p.name)}</a>${i.qty > 1 ? ` × ${i.qty}` : ''}${i.state !== 'active' ? ` <em>· ${i.state === 'cancelled' ? 'Cancelled' : 'Return requested'}</em>` : ''}</li>` : ''; }).join('')}</ul>
+              <ul class="order__items">${o.items.map(i => { const p = prod(i.id); return p ? `<li><a href="product.html?id=${p.id}">${esc(p.brand)} ${esc(p.name)}</a>${i.size ? ` · ${esc(i.size)}` : ''}${i.qty > 1 ? ` × ${i.qty}` : ''}${i.state !== 'active' ? ` <em>· ${i.state === 'cancelled' ? 'Cancelled' : 'Return requested'}</em>` : ''}</li>` : ''; }).join('')}</ul>
               <div class="order__acts">
                 <a class="btn btn--primary btn--sm" href="track.html?order=${encodeURIComponent(o.id)}">${st.key === 'delivered' || st.key === 'cancelled' ? 'View order' : 'Track order'}</a>
                 ${canCancel(o) ? `<a class="btn btn--outline btn--sm" href="cancel.html?order=${encodeURIComponent(o.id)}&mode=cancel">Cancel items</a>` : ''}
@@ -174,6 +174,7 @@
               <div class="crow__main">
                 <span class="card__brand">${esc(p.brand)}</span>
                 <a class="crow__t" href="product.html?id=${p.id}">${esc(p.title)}</a>
+                ${A.sizeOf(p.id) ? `<p class="crow__var"><b>Size:</b> ${A.sizeOf(p.id)}</p>` : ''}
                 <p class="crow__meta">${p.stock <= 10 ? `<b class="low">Only ${p.stock} left</b> · ` : '<b class="ok">In stock</b> · '}FREE delivery by ${fmtDW(Date.now() + 3 * DAY)}</p>
                 <div class="crow__acts">
                   <div class="qty"><button type="button" data-dec aria-label="Decrease quantity">−</button><span aria-live="polite">${qty}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div>
@@ -255,7 +256,7 @@
     };
     const sideSum = (lines, s) => `
       <h2>Order summary</h2>
-      <ul class="mini">${lines.map(({ p, qty }) => `<li>${thumb(p, 48)}<span>${esc(p.brand)} ${esc(p.name)}${qty > 1 ? ` × ${qty}` : ''}</span><b>${inr(p.price * qty)}</b></li>`).join('')}</ul>
+      <ul class="mini">${lines.map(({ p, qty }) => `<li>${thumb(p, 48)}<span>${esc(p.brand)} ${esc(p.name)}${A.sizeOf(p.id) ? ` · ${A.sizeOf(p.id)}` : ''}${qty > 1 ? ` × ${qty}` : ''}</span><b>${inr(p.price * qty)}</b></li>`).join('')}</ul>
       <dl class="sum">
         <div><dt>Items (${s.n})</dt><dd>${inr(s.mrp)}</dd></div>
         ${s.mrp > s.sub ? `<div class="sum--save"><dt>Discount</dt><dd>−${inr(s.mrp - s.sub)}</dd></div>` : ''}
@@ -314,7 +315,7 @@
     }[k]);
     /* 4 — review */
     function reviewBody(lines, a1) {
-      return `<ul class="mini mini--lg">${lines.map(({ p, qty }) => `<li>${thumb(p, 64)}<span><b>${esc(p.brand)} ${esc(p.name)}</b>${qty > 1 ? ` × ${qty}` : ''}<br><small>Arrives ${etaLbl()}</small></span><b>${inr(p.price * qty)}</b></li>`).join('')}</ul>
+      return `<ul class="mini mini--lg">${lines.map(({ p, qty }) => `<li>${thumb(p, 64)}<span><b>${esc(p.brand)} ${esc(p.name)}</b>${qty > 1 ? ` × ${qty}` : ''}<br><small>${A.sizeOf(p.id) ? `${A.sizeOf(p.id)} · ` : ''}Arrives ${etaLbl()}</small></span><b>${inr(p.price * qty)}</b></li>`).join('')}</ul>
       <div class="rv3"><div><small>Deliver to</small><p>${a1 ? `${esc(a1.name)}, ${esc(a1.line)}, ${esc(a1.city)} ${esc(a1.pin)}` : ''}</p></div><div><small>Delivery</small><p>${st.dType}${fee() ? ` · ${inr(fee())}` : ' · FREE'}</p></div><div><small>Payment</small><p>${esc(st.payLabel)}</p></div></div>
       <p class="terms">By placing your order you agree to the (concept) conditions of use. <b>You can cancel free of charge until your order is packed</b>, or return most items within 10 days.</p>
       <div class="co__acts"><button class="btn btn--orange" type="button" id="place">Place your order</button></div>`;
@@ -394,7 +395,7 @@
       const a1 = addrs().find(x => x.id === st.addrId), now = Date.now(), d = new Date(now);
       const o = {
         id: `OD-${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${uid('', 4)}`,
-        placed: now, items: lines.map(({ p, qty }) => ({ id: p.id, qty, price: p.price, mrp: p.mrp, state: 'active' })),
+        placed: now, items: lines.map(({ p, qty }) => ({ id: p.id, qty, price: p.price, mrp: p.mrp, state: 'active', size: A.sizeOf(p.id) || undefined })),
         address: { name: a1.name, line: a1.line, city: a1.city, pin: a1.pin, phone: a1.phone, type: a1.type },
         pay: st.payLabel, fee: fee(), delivery: { type: st.dType, slot: st.dType === 'Scheduled' ? st.dSlot : SLOTS[1] },
         times: { confirmed: now }, eta: etaTs(), log: [], refunds: [], returns: []
@@ -454,7 +455,7 @@
             <ul class="titems">${o.items.map(i => { const p = prod(i.id); if (!p) return ''; return `
               <li class="${i.state !== 'active' ? 'is-off' : ''}">
                 <a href="product.html?id=${p.id}">${thumb(p, 72)}</a>
-                <div><a class="titems__t" href="product.html?id=${p.id}">${esc(p.brand)} ${esc(p.name)}</a><small>Qty ${i.qty} · ${inr(i.price * i.qty)}</small>
+                <div><a class="titems__t" href="product.html?id=${p.id}">${esc(p.brand)} ${esc(p.name)}</a><small>${i.size ? `${esc(i.size)} · ` : ''}Qty ${i.qty} · ${inr(i.price * i.qty)}</small>
                   ${i.state !== 'active' ? `<em class="stchip stchip--${i.state === 'cancelled' ? 'bad' : 'info'}">${i.state === 'cancelled' ? 'Cancelled' : 'Return requested'}</em>` : ''}</div>
                 <div class="titems__acts">
                   ${i.state === 'active' && cancellable ? `<a class="btn btn--outline btn--sm" href="cancel.html?order=${encodeURIComponent(o.id)}&mode=cancel&item=${i.id}">Cancel item</a>` : ''}

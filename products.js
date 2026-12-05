@@ -18,7 +18,7 @@ window.CATS = {
   mobiles:   'Mobiles',
   wearables: 'Wearables',
   computers: 'Computers',
-  fashion:   'Fashion',
+  fashion:   'Footwear',
   home:      'Home & Kitchen'
 };
 

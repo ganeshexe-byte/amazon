@@ -108,6 +108,7 @@
      2. SHARED LAYOUT  (header, footer, cart drawer, about)
      ========================================================== */
   const NAV = Object.entries(CATS);
+  const catHref = (cat, brand) => cat === 'fashion' ? 'footwear.html' + (brand ? '?brand=' + encodeURIComponent(brand) : '') : `category.html?cat=${cat}` + (brand ? '&brand=' + encodeURIComponent(brand) : '');
 
   const MI = {                                              // bottom-bar icons
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
@@ -145,7 +146,7 @@
           <ul class="catbar__list" id="catbar">
             <li><a href="index.html#categories" class="catbar__all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>All</a></li>
             <li><a href="index.html" data-top class="${PAGE === 'home' ? 'is-active' : ''}" id="navHome">Home</a></li>
-            ${NAV.map(([k, l]) => `<li><a href="category.html?cat=${k}" data-nav="${k}">${l}</a></li>`).join('')}
+            ${NAV.map(([k, l]) => `<li><a href="${catHref(k)}" data-nav="${k}">${l}</a></li>`).join('')}
             <li class="catbar__push"><a href="index.html#deals" data-cat="all" class="catbar__deal">Today's Deals</a></li>
           </ul>
         </div>
@@ -193,7 +194,7 @@
           </a>
           ${window.NEEDS ? `<h3>Shop by need</h3><div class="msheet__chips">${Object.entries(window.NEEDS).map(([k, n]) => `<a class="mchip" href="need.html?need=${k}">${esc(n.label)}${ICON.right}</a>`).join('')}</div>` : ''}
           <h3>Departments</h3>
-          <ul class="msheet__list">${NAV.map(([k, l]) => `<li><a href="category.html?cat=${k}">${l}${ICON.right}</a></li>`).join('')}</ul>
+          <ul class="msheet__list">${NAV.map(([k, l]) => `<li><a href="${catHref(k)}">${l}${ICON.right}</a></li>`).join('')}</ul>
           <h3>Your account &amp; help</h3>
           <ul class="msheet__list">
             <li><a href="account.html#orders">Your orders${ICON.right}</a></li>
@@ -295,6 +296,8 @@
      4. CART  (drawer, quantity, savings, fly-to-cart)
      ========================================================== */
   let cart = store.get('cart', {});
+  let sizes = store.get('sizes', {});                                  // footwear: chosen size per product, e.g. { 'bata-hawaii-flip-flops-m': '8' }
+  const sizeLbl = id => { const z = sizes[id]; return z ? 'UK ' + z : ''; };
   const wish = new Set(store.get('wish', []));
   const saveCart = () => { store.set('cart', cart); renderCart(); };
 
@@ -311,6 +314,7 @@
         <a href="product.html?id=${id}" class="citem__img">${img(p, 0, 200, 'width="80" height="80"')}</a>
         <div class="citem__main"><span class="card__brand">${p.brand}</span>
           <a href="product.html?id=${id}" class="citem__t">${p.name}</a>
+          ${sizeLbl(id) ? `<small class="citem__v">Size: ${sizeLbl(id)}</small>` : ''}
           <div class="qty"><button type="button" data-dec aria-label="Decrease quantity">−</button><span aria-live="polite">${cart[id]}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div></div>
         <div class="citem__r"><strong>${inr(p.price * cart[id])}</strong><button type="button" data-rm class="link-btn">Remove</button></div>
       </li>`;
@@ -514,14 +518,14 @@
     });
     flushPop(replay);
     $('#navHome').classList.toggle('is-active', cat === 'all');
-    const sa = $('#seeAll'); if (sa) { sa.hidden = cat === 'all'; if (cat !== 'all') { sa.href = `category.html?cat=${cat}`; sa.innerHTML = `Browse all ${CATS[cat]} by brand ${ICON.arrow}`; } }
+    const sa = $('#seeAll'); if (sa) { sa.hidden = cat === 'all'; if (cat !== 'all') { sa.href = catHref(cat); sa.innerHTML = `Browse all ${CATS[cat]} by brand ${ICON.arrow}`; } }
     if (scroll) $('#deals').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }
 
   function renderHome() {
     renderHero();
     $('#cats').innerHTML = CIRCLES.map(([label, cat, id], i) => `
-      <a href="category.html?cat=${cat}" class="cat reveal" style="--i:${i}">
+      <a href="${catHref(cat)}" class="cat reveal" style="--i:${i}">
         <span class="cat__icon">${img(byId[id], 0, 240, 'loading="lazy" width="112" height="112"')}</span>${label}</a>`).join('');
     $('#allcatsGrid').innerHTML = Object.entries(ALLCATS).map(([g, items], i) =>
       `<div class="allcats__group" style="--g:${i}"><h3>${g}</h3><ul>${items.map(x => `<li><a href="#">${esc(x)}</a></li>`).join('')}</ul></div>`).join('');
@@ -560,6 +564,20 @@
     return pct;
   };
 
+  // footwear size picker: UK size chips, sold-out sizes struck through, plus a size guide
+  function sizeBlock(p) {
+    const F = window.FOOTWEAR, rows = F.sizeRows(p.foot.sizes, p.foot.aud);
+    return `<div class="options sizeopt" id="size" role="group" aria-labelledby="sizeL">
+      <p id="sizeL">Size: <b id="sizeLabel">Select a size</b></p>
+      <div class="options__row sizes">${p.foot.sizes.map(z => { const out = p.foot.soldOut.includes(z); return `<button type="button" class="opt opt--size" role="radio" aria-checked="false" data-s="${z}"${out ? ' disabled' : ''} title="${out ? 'Out of stock' : (F.KID_FIT[z] ? 'Fits about ' + F.KID_FIT[z] : 'UK ' + z)}">${z}${out ? '<span class="sr-only"> — out of stock</span>' : ''}</button>`; }).join('')}</div>
+      <p class="sizehint" id="sizeHint" aria-live="polite"></p>
+      <details class="sizeguide"><summary>Size guide</summary>
+        <table class="specs"><thead><tr><th>UK</th><th>EU</th><th>Foot length</th>${rows[0].fit ? '<th>Fits about</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r.uk}</th><td>${r.eu}</td><td>${r.cm} cm</td>${r.fit ? `<td>${r.fit}</td>` : ''}</tr>`).join('')}</tbody></table>
+        <p class="sample-note">Approximate. Measure heel to longest toe; for kids add about 1 cm.</p>
+      </details>
+    </div>`;
+  }
+
   function renderProduct() {
     const mount = $('#pdp'), id = new URLSearchParams(location.search).get('id'), p = byId[id];
     if (!p) {
@@ -570,10 +588,10 @@
     const emi = p.price >= 5000 ? `<p class="emi"><b>No-cost EMI</b> from ${inr(Math.round(p.price / 6))}/month on select cards</p>` : '';
     const low = p.stock <= 10;
     const bars = dist(p.rating).map((v, i) => [5 - i, dist(p.rating)[4 - i]]);
-    const rel = x => x.id !== p.id, related = [...new Map([...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
+    const rel = x => x.id !== p.id, related = [...new Map([...(p.foot ? P.filter(x => rel(x) && x.foot && x.foot.type === p.foot.type && x.foot.aud.some(a => p.foot.aud.includes(a))) : []), ...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
 
     mount.innerHTML = `
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="category.html?cat=${p.cat}">${CATS[p.cat]}</a><span>›</span><a href="category.html?cat=${p.cat}&brand=${encodeURIComponent(p.brand)}">${p.brand}</a><span>›</span><span aria-current="page">${p.brand} ${p.name}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="${catHref(p.cat)}">${CATS[p.cat]}</a><span>›</span><a href="${catHref(p.cat, p.brand)}">${p.brand}</a><span>›</span><span aria-current="page">${p.brand} ${p.name}</span></nav>
 
     <section class="pdp">
       <div class="gallery">
@@ -610,6 +628,7 @@
           <p>Colour: <b id="colorLabel">${p.colors[0]}</b></p>
           <div class="options__row" role="radiogroup" aria-label="Colour">${p.colors.map((c, i) => `<button type="button" class="opt" role="radio" aria-checked="${i === 0}" data-c="${esc(c)}">${c}</button>`).join('')}</div>
         </div>
+        ${p.foot ? sizeBlock(p) : ''}
         <h2 class="h3">About this item</h2>
         <ul class="bullets">${p.highlights.map(h => `<li>${h}</li>`).join('')}</ul>
         <p class="seespecs"><a href="#specs" data-tab="specs">See full specifications ›</a></p>
@@ -706,8 +725,8 @@
       z.addEventListener('pointerleave', () => z.classList.remove('is-zoom'));
     }
     // colour pills
-    $$('.opt').forEach(b => b.addEventListener('click', () => {
-      $$('.opt').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    $$('.opt[data-c]').forEach(b => b.addEventListener('click', () => {
+      $$('.opt[data-c]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
       $('#colorLabel').textContent = b.dataset.c;
     }));
     // delivery check
@@ -780,11 +799,34 @@
     });
     drawReviews();
 
+    // footwear: size picker (a size is needed before anything goes in the cart)
+    const needSize = () => {
+      if (!p.foot || sizes[p.id]) return false;
+      const box = $('#size'); box.classList.remove('is-shake'); void box.offsetWidth; box.classList.add('is-shake');
+      $('#sizeLabel').textContent = 'Please select a size'; box.classList.add('is-need');
+      box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      toast('Please select a size first');
+      return true;
+    };
+    if (p.foot) {
+      const setSize = z => {
+        if (z) sizes[p.id] = z; else delete sizes[p.id];
+        store.set('sizes', sizes);
+        $$('.opt--size').forEach(x => x.setAttribute('aria-checked', String(x.dataset.s === z)));
+        $('#sizeLabel').textContent = z ? 'UK ' + z : 'Select a size'; $('#size').classList.remove('is-need');
+        const fit = z && window.FOOTWEAR && window.FOOTWEAR.KID_FIT[z]; $('#sizeHint').textContent = fit ? `UK ${z} fits about ${fit}. Kids’ feet grow fast — leave about 1 cm at the toe.` : (z ? `UK ${z} — true to size. If you are between sizes, go up one.` : '');
+      };
+      if (!p.foot.sizes.includes(sizes[p.id]) || p.foot.soldOut.includes(sizes[p.id])) delete sizes[p.id];
+      setSize(sizes[p.id] || '');
+      $('#size').addEventListener('click', e => { const b = e.target.closest('.opt--size'); if (b && !b.disabled) setSize(sizes[p.id] === b.dataset.s ? '' : b.dataset.s); });
+      if (location.hash === '#size') setTimeout(() => { $('#size').scrollIntoView({ block: 'center' }); needSize(); }, 350);
+    }
+
     // buy
-    const add = () => addToCart(p.id, +$('#qty').value, main);
+    const add = () => { if (needSize()) return; addToCart(p.id, +$('#qty').value, main); };
     $('#addBtn').addEventListener('click', add);
     $('#addBtn2').addEventListener('click', add);
-    $('#buyBtn').addEventListener('click', () => { addToCart(p.id, +$('#qty').value); openDrawer(); });
+    $('#buyBtn').addEventListener('click', () => { if (needSize()) return; addToCart(p.id, +$('#qty').value); openDrawer(); });
     main.style.viewTransitionName = 'pimg';
   }
 
@@ -794,6 +836,7 @@
   function renderCategory() {
     const mount = $('#catPage'), qs = new URLSearchParams(location.search);
     let cat = qs.get('cat'); if (!CATS[cat]) cat = 'mobiles';
+    if (cat === 'fashion') { location.replace('footwear.html' + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
     document.title = `${CATS[cat]} — Amazon.in Redesign Concept`;
     $$('#catbar a[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === cat));
     const items = P.filter(p => p.cat === cat), order = window.BRAND_ORDER || [];
@@ -1187,6 +1230,12 @@
       // add to cart (any button with data-add)
       const add = e.target.closest('[data-add]');
       if (add) {
+        const fid = add.dataset.add;
+        if (byId[fid] && byId[fid].foot && !sizes[fid]) {                   // footwear: a size is needed first
+          toast('Pick a size to add this to your cart');
+          setTimeout(() => { location.href = `product.html?id=${fid}#size`; }, 450);
+          return;
+        }
         const src = add.closest('.card, .dotd')?.querySelector('img');
         addToCart(add.dataset.add, 1, src);
         const t = add.textContent; add.textContent = 'Added ✓'; add.classList.add('is-added');
@@ -1229,6 +1278,7 @@
   const A = {
     centerTab, flushPop, P, img, cardHTML, toast, wish, reduceMotion, getUser,
     getCart: () => cart,
+    sizeOf: sizeLbl,
     setCart: c => { cart = c; saveCart(); }
   };
   mountLayout();
