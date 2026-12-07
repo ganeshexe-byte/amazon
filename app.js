@@ -57,6 +57,7 @@
   const stars = r => `<span class="stars" style="--r:${r}" role="img" aria-label="${r} out of 5 stars"></span>`;
 
   const ICON = {
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg>',
     search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     pin: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
     cart: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.7a1.5 1.5 0 0 0 1.5-1.1L21 8H6"/></svg>',
@@ -108,7 +109,8 @@
      2. SHARED LAYOUT  (header, footer, cart drawer, about)
      ========================================================== */
   const NAV = Object.entries(CATS);
-  const catHref = (cat, brand) => cat === 'fashion' ? 'footwear.html' + (brand ? '?brand=' + encodeURIComponent(brand) : '') : `category.html?cat=${cat}` + (brand ? '&brand=' + encodeURIComponent(brand) : '');
+  const STORE_PAGE = { fashion: 'footwear.html', laptops: 'laptops.html', bags: 'bags.html' };          // categories that have their own store page
+  const catHref = (cat, brand) => STORE_PAGE[cat] ? STORE_PAGE[cat] + (brand ? '?brand=' + encodeURIComponent(brand) : '') : `category.html?cat=${cat}` + (brand ? '&brand=' + encodeURIComponent(brand) : '');
 
   const MI = {                                              // bottom-bar icons
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>',
@@ -169,7 +171,7 @@
 
     <div class="overlay" id="overlay"></div>
     <aside class="drawer" id="drawer" aria-label="Shopping cart" tabindex="-1">
-      <div class="drawer__head"><h2>Your cart <span id="cartN"></span></h2><button class="icon-btn" id="drawerClose" type="button" aria-label="Close cart">${ICON.close}</button></div>
+      <div class="drawer__head"><span class="drawer__grab" aria-hidden="true"></span><h2>Your cart <span id="cartN"></span></h2><button class="icon-btn" id="drawerClose" type="button" aria-label="Close cart">${ICON.close}</button></div>
       <ul class="drawer__list" id="cartList"></ul>
       <div class="drawer__foot" id="cartFoot"></div>
     </aside>
@@ -236,13 +238,19 @@
   }
 
   /* ---------- toast ---------- */
-  function toast(html, ms = 2600) {
+  function toast(html, ms = 2600, action) {
+    const box = $('#toasts');
+    while (box.children.length >= 3) box.firstElementChild.remove();       // never stack more than three
     const t = document.createElement('div');
-    t.className = 'toast';
-    t.innerHTML = `<span class="toast__ic">${ICON.check}</span><span>${html}</span>`;
-    $('#toasts').appendChild(t);
+    t.className = 'toast' + (action ? ' toast--act' : '');
+    t.setAttribute('role', 'status');
+    t.innerHTML = `<span class="toast__ic">${ICON.check}</span><span class="toast__tx">${html}</span>${action ? `<button type="button" class="toast__act">${action.label}</button>` : ''}`;
+    box.appendChild(t);
     requestAnimationFrame(() => t.classList.add('in'));
-    setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 450); }, ms);
+    let gone = false;
+    const bye = () => { if (gone) return; gone = true; t.classList.remove('in'); setTimeout(() => t.remove(), 450); };
+    if (action) { ms = Math.max(ms, 5200); t.querySelector('.toast__act').addEventListener('click', () => { action.fn(); bye(); }); }
+    setTimeout(bye, ms);
   }
 
   /* ==========================================================
@@ -301,6 +309,10 @@
   const wish = new Set(store.get('wish', []));
   const saveCart = () => { store.set('cart', cart); renderCart(); };
 
+  let lastKey = '', lastIds = new Set();
+  const qtyBtn = n => n <= 1
+    ? `<button type="button" data-dec class="is-trash" aria-label="Remove from cart">${ICON.trash}</button>`
+    : '<button type="button" data-dec aria-label="Decrease quantity">−</button>';
   function renderCart() {
     const ids = Object.keys(cart).filter(id => byId[id]);
     const count = ids.reduce((n, id) => n + cart[id], 0);
@@ -308,23 +320,48 @@
     const saved = ids.reduce((s, id) => s + (byId[id].mrp - byId[id].price) * cart[id], 0);
     $('#cartCount').textContent = count;
     $('#cartN').textContent = count ? `(${count})` : '';
-    $('#cartList').innerHTML = ids.length ? ids.map(id => {
-      const p = byId[id];
-      return `<li class="citem" data-id="${id}">
+    const key = ids.join('|');
+    const list = $('#cartList');
+    if (ids.length && key === lastKey) {                                  // same items: patch numbers in place, no flash
+      ids.forEach(id => {
+        const li = list.querySelector(`.citem[data-id="${id}"]`); if (!li) return;
+        const sp = li.querySelector('.qty span'); if (sp.textContent !== String(cart[id])) { sp.textContent = cart[id]; sp.classList.remove('tick'); void sp.offsetWidth; sp.classList.add('tick'); }
+        li.querySelector('.citem__r strong').textContent = inr(byId[id].price * cart[id]);
+        const d = li.querySelector('[data-dec]'), trash = d.classList.contains('is-trash');
+        if (trash !== (cart[id] <= 1)) d.outerHTML = qtyBtn(cart[id]);
+      });
+    } else {
+      list.innerHTML = ids.length ? ids.map(id => {
+        const p = byId[id];
+        return `<li class="citem${lastKey && !lastIds.has(id) ? ' is-new' : ''}" data-id="${id}">
         <a href="product.html?id=${id}" class="citem__img">${img(p, 0, 200, 'width="80" height="80"')}</a>
         <div class="citem__main"><span class="card__brand">${p.brand}</span>
           <a href="product.html?id=${id}" class="citem__t">${p.name}</a>
           ${sizeLbl(id) ? `<small class="citem__v">Size: ${sizeLbl(id)}</small>` : ''}
-          <div class="qty"><button type="button" data-dec aria-label="Decrease quantity">−</button><span aria-live="polite">${cart[id]}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div></div>
-        <div class="citem__r"><strong>${inr(p.price * cart[id])}</strong><button type="button" data-rm class="link-btn">Remove</button></div>
+          <div class="qty">${qtyBtn(cart[id])}<span aria-live="polite">${cart[id]}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div></div>
+        <div class="citem__r"><strong>${inr(p.price * cart[id])}</strong><button type="button" data-rm class="citem__rm" aria-label="Remove ${esc(p.brand)} ${esc(p.name)} from cart">${ICON.trash}<span>Remove</span></button></div>
       </li>`;
-    }).join('') : `<li class="cart-empty"><div class="cart-empty__art">${ICON.cart}</div><h3>Your cart is empty</h3><p>Great deals are waiting — add something you love.</p><a class="btn btn--primary" href="index.html#deals" data-close>Browse deals</a></li>`;
+      }).join('') : `<li class="cart-empty"><div class="cart-empty__art">${ICON.cart}</div><h3>Your cart is empty</h3><p>Great deals are waiting — add something you love.</p><a class="btn btn--primary" href="index.html#deals" data-close>Browse deals</a></li>`;
+    }
+    lastKey = key; lastIds = new Set(ids);
     $('#cartFoot').innerHTML = ids.length ? `
       ${saved ? `<p class="drawer__save">You're saving <b>${inr(saved)}</b> on this order</p>` : ''}
       <div class="drawer__row"><span>Subtotal</span><strong>${inr(total)}</strong></div>
       <p class="drawer__note"><b>FREE delivery</b> on this order · Inclusive of all taxes</p>
       <button class="btn btn--primary btn--block" type="button" id="checkout">Proceed to checkout ${ICON.arrow}</button>
       <a class="drawer__view" href="cart.html">View full cart</a>` : '';
+  }
+  /* remove with a collapse animation and a 5-second Undo */
+  function removeFromCart(id, li) {
+    const qty = cart[id], p = byId[id]; if (!qty || !p) return;
+    const finish = () => {
+      delete cart[id]; saveCart();
+      toast(`<b>${esc(p.brand)} ${esc(p.name)}</b> removed`, 5200, { label: 'Undo', fn: () => { cart[id] = qty; saveCart(); } });
+    };
+    if (li && !reduceMotion) {
+      li.style.height = li.offsetHeight + 'px'; void li.offsetHeight; li.classList.add('is-leaving');
+      setTimeout(finish, 330);
+    } else finish();
   }
   function addToCart(id, qty = 1, srcEl) {
     if (!byId[id]) return;
@@ -352,6 +389,15 @@
   function openDrawer() { lastFocus = document.activeElement; $('#drawer').classList.add('open'); $('#overlay').classList.add('show'); document.body.classList.add('no-scroll'); $('#drawer').focus({ preventScroll: true }); }
   function closeDrawer() { $('#drawer').classList.remove('open'); $('#overlay').classList.remove('show'); document.body.classList.remove('no-scroll'); if (lastFocus) lastFocus.focus({ preventScroll: true }); }
 
+  function initDrawerSwipe() {
+    const dr = $('#drawer'), head = dr.querySelector('.drawer__head'); let y0 = null, dy = 0;
+    const phone = () => matchMedia('(max-width: 760px)').matches;
+    head.addEventListener('touchstart', e => { if (!phone()) return; y0 = e.touches[0].clientY; dy = 0; dr.style.transition = 'none'; }, { passive: true });
+    head.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); dr.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    const end = () => { if (y0 === null) return; y0 = null; dr.style.transition = ''; dr.style.transform = ''; if (dy > 90) closeDrawer(); };
+    head.addEventListener('touchend', end); head.addEventListener('touchcancel', end);
+  }
+
   function initCart() {
     $('#cartBtn').addEventListener('click', openDrawer);
     $('#drawerClose').addEventListener('click', closeDrawer);
@@ -363,11 +409,12 @@
       const li = e.target.closest('.citem'); if (!li) return;
       const id = li.dataset.id;
       if (e.target.closest('[data-inc]')) cart[id] = Math.min(cart[id] + 1, 10);
-      else if (e.target.closest('[data-dec]')) cart[id] = Math.max(cart[id] - 1, 1);
-      else if (e.target.closest('[data-rm]')) delete cart[id];
+      else if (e.target.closest('[data-dec]')) { if (cart[id] <= 1) return removeFromCart(id, li); cart[id] -= 1; }
+      else if (e.target.closest('[data-rm]')) return removeFromCart(id, li);
       else return;
       saveCart();
     });
+    initDrawerSwipe();
     renderCart();
   }
 
@@ -406,11 +453,11 @@
      ========================================================== */
   const homeP = P.filter(p => p.home !== false);
   const CIRCLES = [
-    ['Mobiles', 'mobiles', 'apple-iphone-17-pro-max'], ['Laptops', 'computers', 'apple-macbook-air-m3'],
+    ['Mobiles', 'mobiles', 'apple-iphone-17-pro-max'], ['Laptops', 'laptops', 'apple-macbook-air-m3'],
     ['Headphones', 'audio', 'sony-wh-1000xm5'], ['Earbuds', 'audio', 'apple-airpods-pro-2'],
     ['Smartwatches', 'wearables', 'apple-watch-se'], ['Speakers', 'audio', 'jbl-flip-6'],
     ['Footwear', 'fashion', 'nike-revolution-7'], ['Kitchen', 'home', 'philips-3200-espresso'],
-    ['Storage', 'computers', 'samsung-t7-ssd'], ['Bags', 'computers', 'american-tourister-backpack']
+    ['Storage', 'computers', 'samsung-t7-ssd'], ['Bags', 'bags', 'american-tourister-backpack']
   ];
   const ALLCATS = {
     'Electronics': ['Mobiles & Accessories', 'Laptops & Tablets', 'Headphones & Earbuds', 'Smartwatches', 'Televisions', 'Cameras', 'Gaming', 'Speakers'],
@@ -588,7 +635,7 @@
     const emi = p.price >= 5000 ? `<p class="emi"><b>No-cost EMI</b> from ${inr(Math.round(p.price / 6))}/month on select cards</p>` : '';
     const low = p.stock <= 10;
     const bars = dist(p.rating).map((v, i) => [5 - i, dist(p.rating)[4 - i]]);
-    const rel = x => x.id !== p.id, related = [...new Map([...(p.foot ? P.filter(x => rel(x) && x.foot && x.foot.type === p.foot.type && x.foot.aud.some(a => p.foot.aud.includes(a))) : []), ...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
+    const rel = x => x.id !== p.id, related = [...new Map([...(p.foot ? P.filter(x => rel(x) && x.foot && x.foot.type === p.foot.type && x.foot.aud.some(a => p.foot.aud.includes(a))) : p.shop ? P.filter(x => rel(x) && x.shop && x.cat === p.cat && x.shop.type === p.shop.type) : []), ...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
 
     mount.innerHTML = `
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="${catHref(p.cat)}">${CATS[p.cat]}</a><span>›</span><a href="${catHref(p.cat, p.brand)}">${p.brand}</a><span>›</span><span aria-current="page">${p.brand} ${p.name}</span></nav>
@@ -836,7 +883,7 @@
   function renderCategory() {
     const mount = $('#catPage'), qs = new URLSearchParams(location.search);
     let cat = qs.get('cat'); if (!CATS[cat]) cat = 'mobiles';
-    if (cat === 'fashion') { location.replace('footwear.html' + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
+    if (STORE_PAGE[cat]) { location.replace(STORE_PAGE[cat] + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
     document.title = `${CATS[cat]} — Amazon.in Redesign Concept`;
     $$('#catbar a[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === cat));
     const items = P.filter(p => p.cat === cat), order = window.BRAND_ORDER || [];
@@ -1278,6 +1325,7 @@
   const A = {
     centerTab, flushPop, P, img, cardHTML, toast, wish, reduceMotion, getUser,
     getCart: () => cart,
+    ICON,
     sizeOf: sizeLbl,
     setCart: c => { cart = c; saveCart(); }
   };

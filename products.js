@@ -16,8 +16,10 @@
 window.CATS = {
   audio:     'Audio',
   mobiles:   'Mobiles',
+  laptops:   'Laptops',
   wearables: 'Wearables',
   computers: 'Computers',
+  bags:      'Bags',
   fashion:   'Footwear',
   home:      'Home & Kitchen'
 };

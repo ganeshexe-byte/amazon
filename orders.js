@@ -32,6 +32,7 @@
   const uid = (pre, n = 4) => pre + Math.floor(Math.random() * 10 ** n).toString().padStart(n, '0');
   const hashN = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const ICO = {
+    trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg>',
     check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     chat: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
     phone: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -177,9 +178,9 @@
                 ${A.sizeOf(p.id) ? `<p class="crow__var"><b>Size:</b> ${A.sizeOf(p.id)}</p>` : ''}
                 <p class="crow__meta">${p.stock <= 10 ? `<b class="low">Only ${p.stock} left</b> · ` : '<b class="ok">In stock</b> · '}FREE delivery by ${fmtDW(Date.now() + 3 * DAY)}</p>
                 <div class="crow__acts">
-                  <div class="qty"><button type="button" data-dec aria-label="Decrease quantity">−</button><span aria-live="polite">${qty}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div>
-                  <button type="button" class="link-btn" data-rm>Delete</button>
-                  <button type="button" class="link-btn" data-save>Save for later</button>
+                  <div class="qty">${qty <= 1 ? `<button type="button" data-dec class="is-trash" aria-label="Remove from cart">${ICO.trash}</button>` : '<button type="button" data-dec aria-label="Decrease quantity">−</button>'}<span aria-live="polite">${qty}</span><button type="button" data-inc aria-label="Increase quantity">+</button></div>
+                  <button type="button" class="crow__act crow__act--del" data-rm>${ICO.trash}<span>Delete</span></button>
+                  <button type="button" class="crow__act" data-save>Save for later</button>
                 </div>
               </div>
               <div class="crow__price"><strong>${inr(p.price * qty)}</strong>${qty > 1 ? `<small>${inr(p.price)} each</small>` : ''}${p.mrp > p.price ? `<s>${inr(p.mrp * qty)}</s>` : ''}</div>
@@ -201,13 +202,25 @@
         ${recs.length ? `<section class="pblock"><h2>Customers also add</h2><div class="grid grid--4">${recs.map(A.cardHTML).join('')}</div></section>` : ''}
       </div>`;
     };
+    const leave = (row, fn) => {                                      // collapse the row, then re-draw
+      if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn();
+      row.style.height = row.offsetHeight + 'px'; void row.offsetHeight; row.classList.add('is-leaving'); setTimeout(fn, 330);
+    };
+    const nameOf = id => { const p = prod(id); return p ? `<b>${esc(p.brand)} ${esc(p.name)}</b>` : 'Item'; };
     mount.addEventListener('click', e => {
       const row = e.target.closest('.crow'); if (!row) return;
-      const id = row.dataset.id, cart = { ...A.getCart() };
-      if (e.target.closest('[data-inc]')) cart[id] = Math.min((cart[id] || 1) + 1, 10);
-      else if (e.target.closest('[data-dec]')) cart[id] = Math.max((cart[id] || 1) - 1, 1);
-      else if (e.target.closest('[data-rm]')) { delete cart[id]; A.toast('Removed from cart'); }
-      else if (e.target.closest('[data-save]')) { delete cart[id]; A.wish.add(id); ls.set('wish', [...A.wish]); A.toast('Saved to your wish list'); }
+      const id = row.dataset.id, cart = { ...A.getCart() }, qty = cart[id] || 1;
+      const remove = (label, after) => leave(row, () => {
+        delete cart[id]; A.setCart(cart); draw();
+        A.toast(`${nameOf(id)} ${label}`, 5200, { label: 'Undo', fn: () => { const c = { ...A.getCart() }; c[id] = qty; A.setCart(c); after && after(); draw(); } });
+      });
+      if (e.target.closest('[data-inc]')) cart[id] = Math.min(qty + 1, 10);
+      else if (e.target.closest('[data-dec]')) { if (qty <= 1) return remove('removed'); cart[id] = qty - 1; }
+      else if (e.target.closest('[data-rm]')) return remove('removed');
+      else if (e.target.closest('[data-save]')) {
+        const had = A.wish.has(id); A.wish.add(id); ls.set('wish', [...A.wish]);
+        return remove('saved for later', () => { if (!had) { A.wish.delete(id); ls.set('wish', [...A.wish]); } });
+      }
       else return;
       A.setCart(cart); draw();
     });
