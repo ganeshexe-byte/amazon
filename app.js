@@ -886,10 +886,17 @@
     if (STORE_PAGE[cat]) { location.replace(STORE_PAGE[cat] + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
     document.title = `${CATS[cat]} — Amazon.in Redesign Concept`;
     $$('#catbar a[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === cat));
-    const items = P.filter(p => p.cat === cat), order = window.BRAND_ORDER || [];
+    /* optional filters the shopping assistant (or a shared link) can pass: ?min=&max=&sub= */
+    const pmin = +qs.get('min') || 0, pmax = +qs.get('max') || Infinity, sub = qs.get('sub') || '';
+    const subLbl = sub && Object.values(window.NEEDS || {}).flatMap(n => n.subs).find(x => x.k === sub);
+    const items = P.filter(p => p.cat === cat && p.price >= pmin && p.price < pmax && (!sub || p.sub === sub)), order = window.BRAND_ORDER || [];
+    const keep = drop => { const q = new URLSearchParams(); q.set('cat', cat); if (qs.get('brand') && drop !== 'brand') q.set('brand', qs.get('brand')); if (sub && drop !== 'sub') q.set('sub', sub); if (drop !== 'price') { if (pmin) q.set('min', pmin); if (isFinite(pmax)) q.set('max', pmax); } return 'category.html?' + q; };
+    const priceTxt = pmax !== Infinity && pmin ? `${inr(pmin)} – ${inr(pmax)}` : pmax !== Infinity ? `Under ${inr(pmax)}` : pmin ? `${inr(pmin)} & above` : '';
+    const chips = [subLbl && ['sub', subLbl.t], priceTxt && ['price', priceTxt]].filter(Boolean);
     const brands = [...new Set(items.map(p => p.brand))].sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99));
     let active = brands.find(b => b.toLowerCase() === (qs.get('brand') || '').toLowerCase()) || 'all';
-    const lead = cat === 'mobiles'
+    const lead = chips.length ? `${items.length} ${items.length === 1 ? 'match' : 'matches'} from ${brands.length} ${brands.length === 1 ? 'brand' : 'brands'}.`
+      : cat === 'mobiles'
       ? `${items.length} phones from ${brands.length} brands — the flagship and the best seller from each.`
       : `${items.length} top picks from ${brands.length} brands.`;
 
@@ -899,7 +906,9 @@
       <h1>${CATS[cat]}</h1>
       <p>${lead}</p>
     </header>
-    <div class="tabs brandtabs" id="brandTabs" role="tablist" aria-label="Filter by brand">
+    ${chips.length ? `<div class="afilt" aria-label="Applied filters">${chips.map(([k, t]) => `<a class="afilt__c" href="${keep(k)}" aria-label="Remove filter ${esc(t)}">${esc(t)}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>`).join('')}<a class="afilt__clear" href="category.html?cat=${cat}">Clear all</a></div>` : ''}
+    ${items.length ? '' : `<div class="fwempty"><h3>Nothing matches these filters</h3><p>Try a wider budget or remove a filter.</p><a class="btn btn--primary" href="category.html?cat=${cat}">Show everything in ${CATS[cat]}</a></div>`}
+    <div class="tabs brandtabs" id="brandTabs" role="tablist" aria-label="Filter by brand"${items.length ? '' : ' hidden'}>
       <span class="tabs__ind" aria-hidden="true"></span>
       ${['all', ...brands].map(b => `<button type="button" role="tab" class="tab" data-brand="${esc(b)}" aria-selected="false">${b === 'all' ? 'All brands' : esc(b)}</button>`).join('')}
     </div>
@@ -919,7 +928,7 @@
         if (show) { c.style.setProperty('--d', (n++ * 55) + 'ms'); c.classList.add('in'); c.classList.remove('pop'); replay.push(c); }
       });
       flushPop(replay);
-      try { history.replaceState(null, '', b === 'all' ? `category.html?cat=${cat}` : `category.html?cat=${cat}&brand=${encodeURIComponent(b)}`); } catch (e) { /* file:// */ }
+      try { history.replaceState(null, '', b === 'all' ? keep('brand') : keep('brand') + '&brand=' + encodeURIComponent(b)); } catch (e) { /* file:// */ }
       if (scroll) $('#brandTabs').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }
     const tabs = $('#brandTabs');
@@ -1038,6 +1047,7 @@
 
     function enter(name, id, btn) {
       store.set('user', { name, id, since: Date.now() });                // the password is never stored
+      try { sessionStorage.setItem('agent:greet', '1'); } catch (e) { /* private mode */ }   // the shopping assistant opens on the next page
       btn.disabled = true; btn.innerHTML = `${ICON.check} Signed in`;
       setTimeout(() => { location.href = next; }, reduceMotion ? 50 : 650);
     }
@@ -1329,6 +1339,8 @@
     sizeOf: sizeLbl,
     setCart: c => { cart = c; saveCart(); }
   };
+  window.SiteAPI = A;                                                   // used by agent.js
+
   mountLayout();
   initSearch();
   initCart();

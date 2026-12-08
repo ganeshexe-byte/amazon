@@ -22,6 +22,18 @@
   const PAGES = (window.PAGES = window.PAGES || {});
 
   window.registerShop = cfg => {
+    /* lets the shopping assistant ask "what would these filters show?" without opening the page */
+    (window.SHOPS = window.SHOPS || {})[cfg.page] = { file: cfg.file, label: cfg.label, prices: cfg.priceRanges, match(q) {
+      q = new URLSearchParams(q); const list = k => (q.get(k) || '').split(',').map(s => s.trim()).filter(Boolean);
+      const who = q.get('for') || 'all', type = q.get('type') || 'all', whoOf = cfg.whoOf || (() => []);
+      const [lo, hi] = (q.get('price') || 'any') === 'any' ? [0, Infinity] : q.get('price').split('-').map(Number);
+      return cfg.items.slice().sort((a, b) => score(b) - score(a)).filter(p => {
+        if (who !== 'all' && !whoOf(p).includes(who)) return false;
+        if (type !== 'all' && cfg.typeOf(p) !== type) return false;
+        for (const f of cfg.facets) { const v = list(f.k); if (v.length && !f.get(p).some(x => v.includes(x))) return false; }
+        return p.price >= lo && p.price < hi;
+      });
+    } };
     PAGES[cfg.page] = A => {
       const mount = document.getElementById(cfg.mountId); if (!mount) return;
       document.title = cfg.title;

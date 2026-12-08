@@ -358,6 +358,22 @@
   const ICON_FILTER = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
   const ALL_ICON = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/></svg>';
 
+  /* ---- lets the shopping assistant ask "what would these filters show?" without opening the page ---- */
+  (window.SHOPS = window.SHOPS || {}).footwear = { file: 'footwear.html', label: 'Footwear', prices: PRICES, match(q) {
+    q = new URLSearchParams(q); const list = k => (q.get(k) || '').split(',').map(s => s.trim()).filter(Boolean);
+    const who = q.get('for') || 'all', g = q.get('g') || 'all', ages = list('age'), type = q.get('type') || 'all', brands = list('brand'), sizes = list('size');
+    const [lo, hi] = (q.get('price') || 'any') === 'any' ? [0, Infinity] : q.get('price').split('-').map(Number);
+    return FW.slice().sort((a, b) => score(b) - score(a)).filter(p => {
+      const f = p.foot;
+      if (who !== 'all') { const want = who === 'kids' ? ['boys', 'girls'] : [who]; if (!f.aud.some(a => want.includes(a))) return false; if (who === 'kids' && g !== 'all' && !f.aud.includes(g)) return false; }
+      if (ages.length && !f.ages.some(a => ages.includes(a))) return false;
+      if (type !== 'all' && f.type !== type) return false;
+      if (brands.length && !brands.includes(p.brand)) return false;
+      if (p.price < lo || p.price >= hi) return false;
+      if (sizes.length && !f.sizes.some(z => sizes.includes(z) && !f.soldOut.includes(z))) return false;
+      return true;
+    });
+  } };
   const PAGES = (window.PAGES = window.PAGES || {});
   PAGES.footwear = A => {
     const mount = document.getElementById('fwPage'); if (!mount) return;
