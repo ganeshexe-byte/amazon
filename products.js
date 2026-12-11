@@ -20,6 +20,7 @@ window.CATS = {
   wearables: 'Wearables',
   computers: 'Computers',
   bags:      'Bags',
+  clothing:  'Clothing',
   fashion:   'Footwear',
   home:      'Home & Kitchen'
 };
@@ -319,7 +320,7 @@ window.PRODUCTS = [
   // row: id, brand, name, role, storage, price, rating, reviews, bought, colours, title, display, chip, camera, battery, tag, art
   const R = [
     // ——— Apple ———
-    ['apple-iphone-17-pro-max', 'Apple', 'iPhone 17 Pro Max', 'flagship', '256 GB', 179900, 4.7, 6420, '2K+', ['Cosmic Orange', 'Deep Blue', 'Silver'],
+    ['apple-iphone-17-pro-max', 'Apple', 'iPhone 17 Pro Max', 'flagship', '256 GB', 149900, 4.7, 6420, '2K+', ['Cosmic Orange', 'Deep Blue', 'Silver'],
       'Apple iPhone 17 Pro Max (256 GB) — Cosmic Orange, A19 Pro, 48 MP Triple Camera', '6.9-inch Super Retina XDR, ProMotion', 'A19 Pro', '48 MP Fusion triple camera, up to 8× optical-quality zoom', 'Up to 39 hours video playback',
       'The most capable iPhone — for pro-level photo and video.', { style: 'plateau', body: '#d8743a', c1: '#ff9b52', c2: '#3a1a10' }],
     ['apple-iphone-17', 'Apple', 'iPhone 17', 'bestseller', '256 GB', 82900, 4.6, 18730, '9K+', ['Lavender', 'Sage', 'Mist Blue', 'Black', 'White'],

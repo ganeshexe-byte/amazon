@@ -91,6 +91,7 @@
           <p>${esc(H.lead)}</p>
           ${cfg.who ? `<div class="needswitch fwwho" id="fwWho" role="tablist" aria-label="Who is it for?">${cfg.who.map(([k, t]) => `<button type="button" role="tab" class="needswitch__a" data-who="${k}" aria-selected="false">${esc(t)}</button>`).join('')}</div>` : ''}
           <p class="fwhero__stat">${H.stat(ITEMS, brandsAll)}</p>
+          ${H.extra || ''}
         </div>
         <div class="needhero__art" aria-hidden="true">${H.art.map((id, i) => byId[id] && byId[id].art ? `<img src="${art(byId[id])}" alt="" class="nh nh--${i + 1}" width="320" height="320">` : '').join('')}</div>
       </header>
@@ -148,7 +149,8 @@
         const avail = new Set(); scope(f.k).forEach(p => f.get(p).forEach(v => avail.add(v))); S.f[f.k].forEach(v => avail.add(v));
         let names = [...avail]; names = f.order ? f.order.filter(v => avail.has(v)) : names.sort((a, b) => a.localeCompare(b));
         const key = names.join('|'); if (facetKey[f.k] === key) return; facetKey[f.k] = key;
-        const box = $('fct-' + f.k), q = (box.querySelector('.fwf__q') || {}).value || '';
+        const box = $('fct-' + f.k); box.closest('details').hidden = !names.length;
+        const box_ = box, q = (box.querySelector('.fwf__q') || {}).value || '';
         box.innerHTML = `${f.search && names.length > 9 ? `<input type="search" class="fwf__q" placeholder="Search ${esc(f.label.toLowerCase())}" aria-label="Search ${esc(f.label.toLowerCase())}" autocomplete="off" value="${esc(q)}">` : ''}<div class="fwf__list">${names.map(v => `<label class="fck" data-n="${esc(v.toLowerCase())}"><input type="checkbox" name="${f.k}" value="${esc(v)}"${S.f[f.k].has(v) ? ' checked' : ''}><span class="fck__b"></span><span>${esc(v)}</span></label>`).join('')}</div>`;
         if (q) filterList(box, q);
       };

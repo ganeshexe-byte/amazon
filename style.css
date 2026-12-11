@@ -1836,3 +1836,29 @@ html { scroll-padding-top: 84px; }
   body.ag-lock { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .ag, .ag-m, .ag-chip, .ag-fab, .ag-fab::after { animation: none !important; transition: none !important; } }
+
+/* ==========================================================
+   23. Clothing store: plus-size row, kids' age chips, find-my-size
+   ========================================================== */
+.sizegroup { margin: 12px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.sizegroup::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.sizes--wide .opt--size { min-width: 76px; }
+.sizes--plus .opt--size { border-style: dashed; }
+.sizes--plus .opt--size[aria-checked="true"] { border-style: solid; }
+.fsfind { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 10px 0 6px; padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.fsfind label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); flex: 1 1 150px; }
+.fsfind input { font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 12px; min-height: 42px; width: 100%; }
+.fsfind input:focus-visible { outline: 2px solid var(--focus, #ff9900); outline-offset: 1px; }
+.fsfind__r { flex: 1 1 100%; margin: 2px 0 0; font-size: 13px; color: var(--text); min-height: 1.2em; }
+.fsfind__r .link-btn { margin-left: 4px; font-weight: 700; }
+.fwhero > * { min-width: 0; }
+.cl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; max-width: 100%; }
+.cl-quick a { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--glass, var(--surface)); border: 1px solid var(--border-strong); color: var(--text); transition: background-color .2s, border-color .2s, transform .2s var(--ease-out); }
+.cl-quick a:hover { border-color: var(--brand, #ff9900); transform: translateY(-1px); }
+.cl-quick a:first-child { background: color-mix(in srgb, var(--brand, #ff9900) 18%, transparent); border-color: var(--brand, #ff9900); }
+@media (max-width: 760px) {
+  .cl-quick { flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cl-quick::-webkit-scrollbar { display: none; }
+  .cl-quick a { white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; }
+  .sizes--wide .opt--size { min-width: 68px; }
+}

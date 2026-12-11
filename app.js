@@ -109,7 +109,7 @@
      2. SHARED LAYOUT  (header, footer, cart drawer, about)
      ========================================================== */
   const NAV = Object.entries(CATS);
-  const STORE_PAGE = { fashion: 'footwear.html', laptops: 'laptops.html', bags: 'bags.html' };          // categories that have their own store page
+  const STORE_PAGE = { fashion: 'footwear.html', clothing: 'clothing.html', laptops: 'laptops.html', bags: 'bags.html' };          // categories that have their own store page
   const catHref = (cat, brand) => STORE_PAGE[cat] ? STORE_PAGE[cat] + (brand ? '?brand=' + encodeURIComponent(brand) : '') : `category.html?cat=${cat}` + (brand ? '&brand=' + encodeURIComponent(brand) : '');
 
   const MI = {                                              // bottom-bar icons
@@ -305,7 +305,7 @@
      ========================================================== */
   let cart = store.get('cart', {});
   let sizes = store.get('sizes', {});                                  // footwear: chosen size per product, e.g. { 'bata-hawaii-flip-flops-m': '8' }
-  const sizeLbl = id => { const z = sizes[id]; return z ? 'UK ' + z : ''; };
+  const sizeLbl = id => { const z = sizes[id]; if (!z) return ''; const q = byId[id]; return q && q.cl ? z : 'UK ' + z; };
   const wish = new Set(store.get('wish', []));
   const saveCart = () => { store.set('cart', cart); renderCart(); };
 
@@ -456,8 +456,8 @@
     ['Mobiles', 'mobiles', 'apple-iphone-17-pro-max'], ['Laptops', 'laptops', 'apple-macbook-air-m3'],
     ['Headphones', 'audio', 'sony-wh-1000xm5'], ['Earbuds', 'audio', 'apple-airpods-pro-2'],
     ['Smartwatches', 'wearables', 'apple-watch-se'], ['Speakers', 'audio', 'jbl-flip-6'],
-    ['Footwear', 'fashion', 'nike-revolution-7'], ['Kitchen', 'home', 'philips-3200-espresso'],
-    ['Storage', 'computers', 'samsung-t7-ssd'], ['Bags', 'bags', 'american-tourister-backpack']
+    ['Footwear', 'fashion', 'nike-revolution-7'], ['Clothing', 'clothing', 'van-heusen-slim-fit-formal-shirt-shirt-m'], ['Kitchen', 'home', 'philips-3200-espresso'],
+    ['Storage', 'computers', 'samsung-t7-ssd'], ['Mice', 'computers', 'logitech-g102-lightsync'], ['Bags', 'bags', 'american-tourister-backpack']
   ];
   const ALLCATS = {
     'Electronics': ['Mobiles & Accessories', 'Laptops & Tablets', 'Headphones & Earbuds', 'Smartwatches', 'Televisions', 'Cameras', 'Gaming', 'Speakers'],
@@ -466,6 +466,8 @@
     'Beauty & Health': ['Makeup', 'Skincare', 'Haircare', 'Fragrances', 'Grooming', 'Personal Care', 'Health & Wellness', 'Vitamins & Supplements'],
     'Lifestyle & More': ['Grocery & Gourmet', 'Sports & Fitness', 'Books', 'Toys & Games', 'Pet Supplies', 'Car & Bike', 'Stationery', 'Gift Cards']
   };
+  /* the entries that have a real store page behind them */
+  const ALLCAT_LINKS = { 'Mobiles & Accessories': 'category.html?cat=mobiles', 'Laptops & Tablets': 'laptops.html', 'Headphones & Earbuds': 'category.html?cat=audio', 'Smartwatches': 'category.html?cat=wearables', 'Speakers': 'category.html?cat=audio', 'Men\'s Clothing': 'clothing.html?for=men', 'Women\'s Clothing': 'clothing.html?for=women', 'Kids\' Fashion': 'clothing.html?for=kids', 'Footwear': 'footwear.html', 'Bags & Luggage': 'bags.html', 'Kitchen & Dining': 'category.html?cat=home', 'Small Appliances': 'category.html?cat=home' };
   const TILES = [
     { t: 'Work & study setup', s: 'Laptops, storage, monitors', need: 'work', id: 'apple-macbook-air-m3', photo: 1 },
     { t: 'Sound that moves you', s: 'Speakers, earbuds, soundbars', need: 'sound', id: 'sony-wh-1000xm5', photo: 1 },
@@ -575,7 +577,7 @@
       <a href="${catHref(cat)}" class="cat reveal" style="--i:${i}">
         <span class="cat__icon">${img(byId[id], 0, 240, 'loading="lazy" width="112" height="112"')}</span>${label}</a>`).join('');
     $('#allcatsGrid').innerHTML = Object.entries(ALLCATS).map(([g, items], i) =>
-      `<div class="allcats__group" style="--g:${i}"><h3>${g}</h3><ul>${items.map(x => `<li><a href="#">${esc(x)}</a></li>`).join('')}</ul></div>`).join('');
+      `<div class="allcats__group" style="--g:${i}"><h3>${g}</h3><ul>${items.map(x => `<li><a href="${esc(ALLCAT_LINKS[x] || '#')}">${esc(x)}</a></li>`).join('')}</ul></div>`).join('');
     $('#dealGrid').innerHTML = homeP.map(cardHTML).join('');
     const tabs = [['all', 'All'], ...Object.entries(CATS)];
     $('#tabs').innerHTML = '<span class="tabs__ind" aria-hidden="true"></span>' + tabs.map(([k, l]) =>
@@ -613,6 +615,7 @@
 
   // footwear size picker: UK size chips, sold-out sizes struck through, plus a size guide
   function sizeBlock(p) {
+    if (p.cl) return window.CLOTHING.sizeBlock(p);
     const F = window.FOOTWEAR, rows = F.sizeRows(p.foot.sizes, p.foot.aud);
     return `<div class="options sizeopt" id="size" role="group" aria-labelledby="sizeL">
       <p id="sizeL">Size: <b id="sizeLabel">Select a size</b></p>
@@ -635,7 +638,7 @@
     const emi = p.price >= 5000 ? `<p class="emi"><b>No-cost EMI</b> from ${inr(Math.round(p.price / 6))}/month on select cards</p>` : '';
     const low = p.stock <= 10;
     const bars = dist(p.rating).map((v, i) => [5 - i, dist(p.rating)[4 - i]]);
-    const rel = x => x.id !== p.id, related = [...new Map([...(p.foot ? P.filter(x => rel(x) && x.foot && x.foot.type === p.foot.type && x.foot.aud.some(a => p.foot.aud.includes(a))) : p.shop ? P.filter(x => rel(x) && x.shop && x.cat === p.cat && x.shop.type === p.shop.type) : []), ...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
+    const rel = x => x.id !== p.id, related = [...new Map([...(p.foot ? P.filter(x => rel(x) && x.foot && x.foot.type === p.foot.type && x.foot.aud.some(a => p.foot.aud.includes(a))) : p.cl ? P.filter(x => rel(x) && x.cl && x.cl.type === p.cl.type && x.cl.who[0] === p.cl.who[0]) : p.shop ? P.filter(x => rel(x) && x.shop && x.cat === p.cat && x.shop.type === p.shop.type) : []), ...P.filter(x => rel(x) && x.brand === p.brand), ...P.filter(x => rel(x) && x.cat === p.cat), ...P.filter(rel)].map(x => [x.id, x])).values()].slice(0, 4);
 
     mount.innerHTML = `
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="${catHref(p.cat)}">${CATS[p.cat]}</a><span>›</span><a href="${catHref(p.cat, p.brand)}">${p.brand}</a><span>›</span><span aria-current="page">${p.brand} ${p.name}</span></nav>
@@ -675,7 +678,7 @@
           <p>Colour: <b id="colorLabel">${p.colors[0]}</b></p>
           <div class="options__row" role="radiogroup" aria-label="Colour">${p.colors.map((c, i) => `<button type="button" class="opt" role="radio" aria-checked="${i === 0}" data-c="${esc(c)}">${c}</button>`).join('')}</div>
         </div>
-        ${p.foot ? sizeBlock(p) : ''}
+        ${p.foot || p.cl ? sizeBlock(p) : ''}
         <h2 class="h3">About this item</h2>
         <ul class="bullets">${p.highlights.map(h => `<li>${h}</li>`).join('')}</ul>
         <p class="seespecs"><a href="#specs" data-tab="specs">See full specifications ›</a></p>
@@ -848,22 +851,24 @@
 
     // footwear: size picker (a size is needed before anything goes in the cart)
     const needSize = () => {
-      if (!p.foot || sizes[p.id]) return false;
+      if (!(p.foot || p.cl) || sizes[p.id]) return false;
       const box = $('#size'); box.classList.remove('is-shake'); void box.offsetWidth; box.classList.add('is-shake');
       $('#sizeLabel').textContent = 'Please select a size'; box.classList.add('is-need');
       box.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       toast('Please select a size first');
       return true;
     };
-    if (p.foot) {
+    if (p.foot || p.cl) {
+      const SZ = p.foot || p.cl;
       const setSize = z => {
         if (z) sizes[p.id] = z; else delete sizes[p.id];
         store.set('sizes', sizes);
         $$('.opt--size').forEach(x => x.setAttribute('aria-checked', String(x.dataset.s === z)));
-        $('#sizeLabel').textContent = z ? 'UK ' + z : 'Select a size'; $('#size').classList.remove('is-need');
+        $('#sizeLabel').textContent = z ? (p.cl ? z : 'UK ' + z) : 'Select a size'; $('#size').classList.remove('is-need');
+        if (p.cl) { $('#sizeHint').textContent = z ? window.CLOTHING.hint(z, p) : ''; return; }
         const fit = z && window.FOOTWEAR && window.FOOTWEAR.KID_FIT[z]; $('#sizeHint').textContent = fit ? `UK ${z} fits about ${fit}. Kids’ feet grow fast — leave about 1 cm at the toe.` : (z ? `UK ${z} — true to size. If you are between sizes, go up one.` : '');
       };
-      if (!p.foot.sizes.includes(sizes[p.id]) || p.foot.soldOut.includes(sizes[p.id])) delete sizes[p.id];
+      if (!SZ.sizes.includes(sizes[p.id]) || SZ.soldOut.includes(sizes[p.id])) delete sizes[p.id];
       setSize(sizes[p.id] || '');
       $('#size').addEventListener('click', e => { const b = e.target.closest('.opt--size'); if (b && !b.disabled) setSize(sizes[p.id] === b.dataset.s ? '' : b.dataset.s); });
       if (location.hash === '#size') setTimeout(() => { $('#size').scrollIntoView({ block: 'center' }); needSize(); }, 350);
@@ -1288,7 +1293,7 @@
       const add = e.target.closest('[data-add]');
       if (add) {
         const fid = add.dataset.add;
-        if (byId[fid] && byId[fid].foot && !sizes[fid]) {                   // footwear: a size is needed first
+        if (byId[fid] && (byId[fid].foot || byId[fid].cl) && !sizes[fid]) {                   // footwear: a size is needed first
           toast('Pick a size to add this to your cart');
           setTimeout(() => { location.href = `product.html?id=${fid}#size`; }, 450);
           return;

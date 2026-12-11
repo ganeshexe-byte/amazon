@@ -128,6 +128,7 @@
   const TYPE_RE = {
     footwear: [['school', /school shoes?|school footwear/], ['booties', /booties|bootie|baby shoes?/], ['sports', /sports?|running|gym|training|walking|jogging|trainers?|cricket|football/], ['formal', /formals?|oxfords?|derby|office shoes?|dress shoes?/], ['loafers', /loafers?|moccasins?/], ['boots', /\bboots?\b/], ['chappals', /chappals?|flip[- ]?flops?|hawai/], ['slides', /slides?|slippers?/], ['sandals', /sandals?|floaters?/], ['clogs', /clogs?|crocs/], ['heels', /heels?|stilettos?|pumps|wedges?/], ['flats', /flats|ballerinas?|bellies/], ['sneakers', /sneakers?|casual shoes?|canvas/]],
     bags: [['laptop', /laptop (bag|sleeve|case)|sleeves?|briefcase/], ['school', /school ?bags?/], ['backpack', /back ?packs?|bagpacks?|knapsacks?/], ['sling', /sling|side ?bags?|cross ?body|shoulder bags?|messenger/], ['duffel', /duffe?l|gym bags?|sports bags?/], ['travel', /trolley|luggage|suitcase|travel bags?|cabin|check-?in/], ['trek', /trek|rucksack|hiking|camping/], ['handbag', /hand ?bags?|purse|clutch/], ['tote', /\btote/], ['waist', /waist|fanny|belt bag|hip ?pack/]],
+    clothing: [['romper', /rompers?|bodysuits?|onesies?/], ['innerwear', /innerwear|underwear|vests?|briefs?|boxers?|trunks?|\bbras?\b|lingerie/], ['nightwear', /night ?(wear|suits?|dress(es)?)|pyjamas?|pajamas?|loungewear/], ['jeans', /jeans|denims?/], ['trousers', /trousers?|formal pants?/], ['pants', /\bpants?\b|chinos?|cargos?/], ['shorts', /shorts|bermudas?/], ['joggers', /joggers?|track ?pants?|trackpants?|track ?suits?/], ['leggings', /leggings?|tights|palazzos?|jeggings?/], ['skirt', /skirts?/], ['polo', /polos?/], ['tshirt', /t-?shirts?|\btees?\b/], ['shirt', /shirts?/], ['kurta', /kurtas?|kurtis?|ethnic/], ['dress', /dress(es)?|frocks?|gowns?/], ['hoodie', /hoodies?|sweatshirts?|sweaters?|pullovers?/], ['jacket', /jackets?|coats?|windcheaters?|bombers?|puffers?/], ['top', /\btops\b|tunics?|blouses?/]],
     laptops: [['gaming', /gam(e|ing|er)|esports|fps/], ['2in1', /2[- ]?in[- ]?1|touch ?screen|convertible|stylus|\bpen\b/], ['creator', /creator|video edit|editing|photoshop|render|3d|animation|designer|design work/], ['business', /business|enterprise|corporate|professional|thinkpad/], ['thin', /thin|light ?weight|lightweight|portable|travel|ultrabook|slim/], ['student', /student|college|school|everyday|basic|study|assignment/]]
   };
   const SUB_RE = {
@@ -253,6 +254,76 @@
     };
   }
 
+  /* ---------- clothing ---------- */
+  {
+    const CL = () => window.CLOTHING || { T: {}, TYPE_ORDER: [], SIZE_ORDER: [], AGES: [], BABY: [], classOf: () => '' };
+    const WHO = [['men', 'Men'], ['women', 'Women'], ['boys', 'Boys'], ['girls', 'Girls']];
+    const isKid = v => ['kids', 'boys', 'girls'].includes(v.who);
+    const bands = () => toBands((SHOPS().clothing || { prices: [] }).prices);
+    const Q = (v, skip = []) => {
+      const o = {}; const g = k => !skip.includes(k) && v[k] != null;
+      if (v.who) { if (v.who === 'men' || v.who === 'women') o.for = v.who; else { o.for = 'kids'; if (v.who === 'boys') o.kfor = 'Boys'; if (v.who === 'girls') o.kfor = 'Girls'; } }
+      if (g('type')) o.type = v.type;
+      if (g('size')) { if (String(v.size).startsWith('range:')) o.range = v.size.slice(6); else o.size = v.size; }
+      if (g('price')) { const b = snap(bands(), v.price); if (b) o.price = b.k; }
+      if (g('brand')) o.brand = v.brand;
+      return qsOf(o);
+    };
+    const m = (v, skip) => SHOPS().clothing.match(Q(v, skip));
+    const kidSize = (n, months) => {
+      const c = CL();
+      if (months) return n <= 6 ? c.BABY[0] : n <= 12 ? c.BABY[1] : n <= 18 ? c.BABY[2] : c.BABY[3];
+      if (n < 2) return c.BABY[2];
+      return c.AGES[Math.min(Math.floor((n - 2) / 2), c.AGES.length - 1)];
+    };
+    const AL = { xs: 'XS', s: 'S', m: 'M', l: 'L', xl: 'XL', xxl: 'XXL', xxxl: '3XL', small: 'S', medium: 'M', large: 'L', 'extra large': 'XL' };
+    const parseSize = (t, v, opts) => {
+      const low = t.toLowerCase();
+      if (/\bplus[- ]?size(d|s)?\b|\bcurvy\b|\bcurve\b|\bextra large sizes?\b/.test(low)) return 'range:Plus sizes';
+      if (/\b(petite|small sizes?)\b/.test(low)) return 'range:Small sizes';
+      if (isKid(v) || (v.who === undefined && parseAge(low))) {
+        let mm = low.match(/\b(\d{1,2})\s*(?:-|–|to)?\s*(?:\d{1,2})?\s*(months?|mo)\b/); if (mm) return kidSize(+mm[1], true);
+        mm = low.match(/\b(\d{1,2})\s*(?:-|–|to)?\s*(?:\d{1,2})?\s*(?:years?|yrs?|y\/?o|y)\b/) || low.match(/\bage[d]?\s*(\d{1,2})\b/) || (opts && low.trim().match(/^(\d{1,2})$/));
+        if (mm) return kidSize(+mm[1], false);
+        return undefined;
+      }
+      const tr = low.trim();
+      let mm = low.match(/\b(\d{2}\s?[a-d])\b/) ; if (mm && /\bbra|size|cup|band/.test(low + (opts ? ' size' : ''))) return mm[1].replace(/\s/g, '').toUpperCase();
+      mm = low.match(/\b(?:size|sz|waist)\s*(?:is\s*)?(\d{2})\b/) || low.match(/\b(\d{2})\s*(?:waist|inch(?:es)?\b|in\b)/) || (opts && tr.match(/^(\d{2})$/));
+      if (mm) { let n = +mm[1]; if (n < 26 || n > 48) return undefined; if (n % 2) n += 1; return String(n); }
+      mm = low.match(/\b([2-6])\s?xl\b/); if (mm) return +mm[1] === 2 ? 'XXL' : mm[1] + 'XL';
+      mm = low.match(/\b(xxxl|xxl|xl|xs)\b/); if (mm) return AL[mm[1]];
+      mm = low.match(/\b(?:size|sz)\s*(?:is\s*)?(extra large|small|medium|large|s|m|l)\b/) || (opts && tr.match(/^(extra large|small|medium|large|s|m|l)$/));
+      if (mm) return AL[mm[1]];
+      return undefined;
+    };
+    D.clothing = {
+      name: 'clothing', noun: 'styles', icon: '👕', chip: 'Clothing',
+      words: /\b(clothes|clothing|apparel|garments?|outfits?|shirts?|t-?shirts?|tees?|polos?|trousers?|pants?|jeans|denims?|chinos?|cargos?|shorts|joggers?|track ?pants?|leggings?|tights|palazzos?|skirts?|dress(es)?|frocks?|gowns?|kurtas?|kurtis?|tops|tunics?|blouses?|hoodies?|sweatshirts?|sweaters?|jackets?|coats?|bombers?|puffers?|windcheaters?|innerwear|underwear|vests?|briefs?|boxers?|bras?|lingerie|nightwear|night ?suits?|pyjamas?|pajamas?|rompers?|bodysuits?|onesies?|plus[- ]size)\b/,
+      ready: () => !!SHOPS().clothing,
+      slots: [
+        { k: 'who', label: 'who', q: () => 'Who is it for?', options: () => WHO.map(([v, label]) => ({ v, label })), parse: t => parseWho(t) || (parseAge(t) && /\b(years?|yrs?|months?|y\/?o)\b/i.test(t) ? 'kids' : undefined) },
+        { k: 'type', label: 'type', q: () => 'What kind of clothing are you after?',
+          options: v => { const have = new Set(m(v, ['type', 'size', 'price', 'brand']).map(p => p.cl.type)); const T = CL().T; return CL().TYPE_ORDER.filter(k => have.has(k)).map(k => ({ v: k, label: T[k].label })); },
+          parse: t => { t = t.toLowerCase(); const h = TYPE_RE.clothing.find(([, re]) => re.test(t)); return h ? h[0] : undefined; } },
+        { k: 'size', label: 'size', when: v => !!v.type,
+          q: v => isKid(v) ? `How old is the child? I'll pick the right size${v.who === 'girls' ? ' for her' : v.who === 'boys' ? ' for him' : ''} — you can type an age like “6 years”.`
+            : ['jeans', 'trousers', 'pants'].includes(v.type) || (v.type === 'jeans') ? 'What\'s your waist size, in inches? Choose Plus sizes or Small sizes to see a whole range.' : v.type === 'innerwear' && v.who === 'women' ? 'Which size? For bras this is band and cup, like 34B.' : 'Which size do you wear? Choose Plus sizes or Small sizes to see a whole range.',
+          options: v => {
+            const items = m(v, ['size', 'price', 'brand']), set = new Set(), cls = new Set();
+            items.forEach(p => p.cl.sizes.forEach(z => { if (!p.cl.soldOut.includes(z)) { set.add(z); cls.add(CL().classOf(z, p.cl.system)); } }));
+            const ord = CL().SIZE_ORDER, out = [];
+            if (!isKid(v)) { if (cls.has('Small sizes')) out.push({ v: 'range:Small sizes', label: 'Small sizes' }); if (cls.has('Plus sizes')) out.push({ v: 'range:Plus sizes', label: 'Plus sizes' }); }
+            [...set].sort((a, b) => ord.indexOf(a) - ord.indexOf(b)).forEach(z => out.push({ v: z, label: z }));
+            return out;
+          }, parse: parseSize },
+        { k: 'price', label: 'budget', q: () => 'What\'s your budget?', options: v => bandsOf(m(v, ['price', 'brand']), bands()).map(b => ({ v: bandVal(b), label: b.label })), parse: t => parseBudget(t) },
+        { k: 'brand', label: 'brand', opt: true, q: () => 'Which brand?', options: v => uniq(m(v, ['brand']).map(p => p.brand)).slice(0, 12).map(b => ({ v: b, label: b })), parse: t => parseBrand(t, uniq((window.CLOTHES || []).map(p => p.brand).filter(b => !['Only', 'W', 'Max'].includes(b)))) }
+      ],
+      list: v => m(v), url: v => 'clothing.html?' + Q(v)
+    };
+  }
+
   /* ---------- everything that lives on the plain category page ---------- */
   function catDomain(id, cat, o) {
     const bandsAll = o.bands || mkBands([[0, 2000], [2000, 5000], [5000, 10000], [10000, 25000], [25000, 50000], [50000, Infinity]]);
@@ -282,10 +353,10 @@
   catDomain('home', 'home', { name: 'home & kitchen', noun: 'products', icon: '🏠', chip: 'Home & kitchen', words: /\b(kitchen|mixers?|grinders?|kettles?|air ?fryers?|coffee|espresso|vacuum|purifiers?|cookers?|toasters?|ovens?|blenders?|appliances?|home)\b/, subQ: 'What do you need for home?' });
 
   /* order matters: the first match wins ("gaming laptop bag" is a bag) */
-  const ORDER = ['bags', 'laptops', 'footwear', 'phones', 'wearables', 'audio', 'computers', 'home'];
-  const MENU = ['phones', 'laptops', 'footwear', 'bags', 'audio', 'wearables', 'computers', 'home'];
+  const ORDER = ['bags', 'laptops', 'footwear', 'clothing', 'phones', 'wearables', 'audio', 'computers', 'home'];
+  const MENU = ['phones', 'laptops', 'footwear', 'clothing', 'bags', 'audio', 'wearables', 'computers', 'home'];
 
-  const CLOTHES = /\b(pants?|trousers?|jeans|chinos|shirts?|t-?shirts?|tees?|dress(es)?|kurtas?|kurtis?|sarees?|saris?|jackets?|hoodies?|sweaters?|sweatshirts?|shorts|skirts?|tops?|leggings?|lehengas?|coats?|blazers?|suits?|socks|innerwear|clothes|clothing|apparel|jewel+e?ry|necklaces?|rings?|earrings?)\b/;
+  const CLOTHES = /\b(sarees?|saris?|lehengas?|blazers?|suits?|socks|sherwanis?|dupattas?|scarf|scarves|ties?|belts?|wallets?|jewel+e?ry|necklaces?|rings?|earrings?|bracelets?|sunglasses)\b/;
   const OTHER = /\b(tv|television|fridge|refrigerators?|washing machines?|acs?|cameras?|dslr|books?|toys?|groceries|grocery|furniture|sofa|mattress|tablets?|ipads?|printers?)\b/;
 
   function detect(t) {
@@ -333,7 +404,7 @@
     reset(false);
     const n = first();
     await say(`${first_ ? `Hi ${esc(n || 'there')}! 👋` : `Hi${n ? ' ' + esc(n) : ''}! 👋`} I'm your shopping assistant. <b>What are you looking for today?</b>`);
-    await say('Tell me in your own words — like <i>“black sling bag under ₹2,000”</i> or <i>“running shoes for men, size 9”</i> — or pick a category. I\'ll ask a few quick questions and open the page with the right filters.');
+    await say('Tell me in your own words — like <i>“black sling bag under ₹2,000”</i>, <i>“running shoes for men, size 9”</i> or <i>“plus-size kurta for women”</i> — or pick a category. I\'ll ask a few quick questions and open the page with the right filters.');
     chips(MENU.filter(id => D[id].ready()).map(id => ({ label: D[id].chip, icon: D[id].icon, id })), c => start(c.id, c.label));
     const rec = store.get('agent:recent', []);
     if (rec.length) { await wait(200); add('ag-sub', 'Pick up where you left off'); chips(rec.slice(0, 3).map(r => ({ label: r.label, href: r.url, icon: '↺' }))); }
@@ -385,7 +456,7 @@
   async function ask(s, opts) {
     S.pending = s; S.opts = opts;
     await say(esc(typeof s.q === 'function' ? s.q(S.v) : s.q));
-    const skipLabel = s.k === 'price' ? 'Any budget' : s.k === 'who' ? (S.dom === 'footwear' ? null : 'Anyone') : 'Not sure';
+    const skipLabel = s.k === 'price' ? 'Any budget' : s.k === 'who' ? (S.dom === 'footwear' || S.dom === 'clothing' ? null : 'Anyone') : 'Not sure';
     const list = opts.map(o => ({ label: o.label, o })).concat(skipLabel ? [{ label: skipLabel, ghost: true, skip: true }] : []);
     chips(list, c => choose(s, c));
   }
@@ -404,6 +475,7 @@
     if (s.k === 'price') return priceText(val);
     if (s.k === 'who') return { men: 'Men', women: 'Women', boys: 'Boys', girls: 'Girls', kids: 'Kids' }[val] || null;
     if (s.k === 'size' && d.name === 'footwear') return 'UK ' + val;
+    if (s.k === 'size' && d.name === 'clothing') return String(val).startsWith('range:') ? String(val).slice(6) : (['kids', 'boys', 'girls'].includes(v.who) ? 'Age ' : 'Size ') + val;
     if (s.k === 'brand') return val;
     if (s.k === 'lap') return 'Fits ' + val + ' laptop';
     if (s.k === 'sub') return subLabel(val);
@@ -507,7 +579,7 @@
 
       const dom = detect(low);
       if (!dom && CLOTHES.test(low)) {
-        await say('I only have a few categories in this concept store, and <b>clothing isn\'t one of them yet</b>, so I can\'t help with that one. Here\'s what I can search for:');
+        await say('That one isn\'t in this concept store yet — I can help with clothing, shoes, bags and more. Here\'s what I can search for:');
         chips(MENU.filter(id => D[id].ready()).map(id => ({ label: D[id].chip, icon: D[id].icon, id })), c => start(c.id, c.label)); return;
       }
       if (!dom && OTHER.test(low)) {
