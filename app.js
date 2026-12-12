@@ -213,27 +213,16 @@
     <button class="about-fab" id="aboutBtn" type="button">${ICON.spark}<span>About this redesign</span></button>
     <dialog class="about" id="about" aria-labelledby="aboutT">
       <form method="dialog"><button class="icon-btn about__x" aria-label="Close">${ICON.close}</button></form>
-      <span class="eyebrow">Design case study</span>
-      <h2 id="aboutT">Amazon.in, decluttered</h2>
-      <p class="about__lead">A UI/UX redesign concept by <b>Ganesh Gaikwad</b> — Amazon's colours and typography kept, everything else rethought.</p>
-      <div class="about__cols">
-        <div><h3>The problem</h3><ul>
-          <li>Every block shouts — carousels, banners and four-image tiles all compete for attention</li>
-          <li>A dense header and 15+ links before any content appears</li>
-          <li>Inconsistent cards, buttons and price styles from section to section</li>
-          <li>No obvious next step for a first-time visitor</li></ul></div>
-        <div><h3>What I changed</h3><ul>
-          <li>One hero message with one primary action</li>
-          <li>One card system: photo, price, proof, one-tap add to cart</li>
-          <li>Live search, filter tabs and a cart drawer — fewer page loads</li>
-          <li>Product pages with a zoom gallery, delivery check and sticky buy box</li>
-          <li>Light and dark themes from one set of Amazon colour tokens</li></ul></div>
-      </div>
-      <p class="about__stack">Built with HTML, CSS and vanilla JavaScript — no frameworks.</p>
-      <div class="about__links">
+      <header class="about__head">
+        <span class="eyebrow">UX case study</span>
+        <h2 id="aboutT">Amazon.in, decluttered</h2>
+        <p class="about__lead">A research-led redesign by <b>Ganesh Gaikwad</b> — from frustrated shoppers to a tested prototype.</p>
+      </header>
+      <div class="about__body" id="caseBody"><p class="cs__loading">Loading case study…</p></div>
+      <footer class="about__links">
         <a class="btn btn--primary" href="https://www.behance.net/ganeshgaikwad50" target="_blank" rel="noopener">View my Behance</a>
         <a class="btn btn--outline" href="https://www.linkedin.com/in/ganesh-sanjay-gaikwad-342321417" target="_blank" rel="noopener">Connect on LinkedIn</a>
-      </div>
+      </footer>
     </dialog>`;
   }
 
@@ -1262,7 +1251,7 @@
     const open = () => { last = document.activeElement; sheet.hidden = false; document.body.classList.add('is-locked'); requestAnimationFrame(() => requestAnimationFrame(() => { sheet.classList.add('is-open'); panel.focus({ preventScroll: true }); })); };
     const close = () => { sheet.classList.remove('is-open'); document.body.classList.remove('is-locked'); setTimeout(() => { sheet.hidden = true; }, reduceMotion ? 0 : 340); if (last && last.focus) last.focus({ preventScroll: true }); };
     $('#bnav [data-b="menu"]').addEventListener('click', open);
-    sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-about]')) { close(); $('#about').showModal(); } });
+    sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-about]')) { close(); openAbout(); } });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
     $('#bnav [data-b="search"]').addEventListener('click', () => { scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); setTimeout(() => $('#q').focus({ preventScroll: true }), reduceMotion ? 0 : 280); });
     $('#bnav [data-b="cart"]').addEventListener('click', () => $('#cartBtn').click());
@@ -1271,6 +1260,16 @@
     new MutationObserver(sync).observe(cnt, { childList: true, characterData: true, subtree: true }); sync();
     const cur = { home: 'home', account: 'account', login: 'account', cart: 'cart' }[PAGE];
     if (cur) { const el = $(`#bnav [data-b="${cur}"]`); el.classList.add('is-active'); el.setAttribute('aria-current', 'page'); }
+  }
+
+  /* case study loads on first open, so it costs nothing at page load */
+  let csLoad;
+  function openAbout() {
+    const dlg = $('#about'); dlg.showModal();
+    const body = $('#caseBody');
+    if (window.CaseStudy) return window.CaseStudy.mount(body);
+    csLoad = csLoad || new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'casestudy.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    csLoad.then(() => window.CaseStudy.mount(body)).catch(() => { csLoad = null; body.innerHTML = '<p class="cs__loading">Couldn’t load the case study. Please try again.</p>'; });
   }
 
   function initGlobal() {
@@ -1285,7 +1284,7 @@
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
     // about dialog
     const dlg = $('#about');
-    $('#aboutBtn').addEventListener('click', () => dlg.showModal());
+    $('#aboutBtn').addEventListener('click', openAbout);
     dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
     document.addEventListener('click', e => {
