@@ -518,20 +518,25 @@
         const bar = $('i', p); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
       });
     };
-    pills.forEach((p, i) => p.addEventListener('click', () => go(i)));
-    $('.carousel__prev', c).addEventListener('click', () => go(cur - 1));
-    $('.carousel__next', c).addEventListener('click', () => go(cur + 1));
+    let busy = false;
+    const goL = (n, dir) => {                                                  // slide changes you trigger get the liquid sweep; autoplay stays quiet
+      if (busy) return; if (!window.Liquid || reduceMotion) return go(n);
+      busy = true; Liquid.run(c, { dir, dur: 900, color: '#ff9900', accent: '#ffd814', mid: () => go(n), done: () => { busy = false; } });
+    };
+    pills.forEach((p, i) => p.addEventListener('click', () => { if (i !== cur) goL(i, i > cur ? 1 : -1); }));
+    $('.carousel__prev', c).addEventListener('click', () => goL(cur - 1, -1));
+    $('.carousel__next', c).addEventListener('click', () => goL(cur + 1, 1));
     c.addEventListener('animationend', e => { if (e.target.matches('.pill.is-active i')) go(cur + 1); });  // the progress pill drives autoplay
     let x0 = null;
     c.addEventListener('pointerdown', e => { x0 = e.clientX; });
-    c.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1)); });
+    c.addEventListener('pointerup', e => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) goL(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); });
     c.addEventListener('pointermove', e => {
       if (reduceMotion || e.pointerType === 'touch') return;
       const r = c.getBoundingClientRect();
       c.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3));
       c.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3));
     });
-    c.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+    c.addEventListener('keydown', e => { if (e.key === 'ArrowRight') goL(cur + 1, 1); if (e.key === 'ArrowLeft') goL(cur - 1, -1); });
     go(0);
   }
 
@@ -632,6 +637,7 @@
     mount.innerHTML = `
     <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><a href="${catHref(p.cat)}">${CATS[p.cat]}</a><span>›</span><a href="${catHref(p.cat, p.brand)}">${p.brand}</a><span>›</span><span aria-current="page">${p.brand} ${p.name}</span></nav>
 
+    ${window.OFFERS ? OFFERS.productBar(p) : ''}
     <section class="pdp">
       <div class="gallery">
         <div class="gallery__thumbs">
@@ -659,7 +665,7 @@
         </div>
         ${emi}
         <div class="mini-offers">
-          <div><b>Bank offer</b><span>5% instant discount on select cards</span></div>
+          ${window.OFFERS && OFFERS.buyLine(p) || '<div><b>Bank offer</b><span>5% instant discount on select cards</span></div>'}
           <div><b>Free delivery</b><span>by ${eta(2)}</span></div>
           <div><b>Easy returns</b><span>10-day replacement</span></div>
         </div>
@@ -690,7 +696,7 @@
     <section class="pblock ptabs reveal" id="details" aria-label="Product details">
       <div class="ptabs__bar" role="tablist" aria-label="Product information">
         <span class="ptabs__ind" aria-hidden="true"></span>
-        ${[['description', 'Description'], ['specs', 'Specifications'], ['reviews', 'Reviews']].map(([k, t], i) => `<button type="button" role="tab" class="ptabs__tab" id="tab-${k}" data-t="${k}" aria-controls="panel-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t}${k === 'reviews' ? `<small>${compact(p.reviews)}</small>` : ''}</button>`).join('')}
+        ${[['description', 'Description'], ['specs', 'Specifications'], ...(window.OFFERS ? [['offers', 'Offers']] : []), ['reviews', 'Reviews']].map(([k, t], i) => `<button type="button" role="tab" class="ptabs__tab" id="tab-${k}" data-t="${k}" aria-controls="panel-${k}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t}${k === 'reviews' ? `<small>${compact(p.reviews)}</small>` : k === 'offers' ? `<small>${OFFERS.forProduct(p).length}</small>` : ''}</button>`).join('')}
       </div>
 
       <div class="ptabs__panel is-active" role="tabpanel" id="panel-description" aria-labelledby="tab-description">
@@ -715,6 +721,8 @@
           </div>`).join('')}</div>
         <p class="sample-note">Specifications are the published headline specs. Prices, ratings and counts in this concept are sample content.</p>
       </div>
+
+      ${window.OFFERS ? `<div class="ptabs__panel" role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden>${OFFERS.panelHTML(p)}</div>` : ''}
 
       <div class="ptabs__panel" role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>
         <h2>Customer reviews</h2>
@@ -799,7 +807,7 @@
       e.preventDefault(); showTab(a.dataset.tab); history.replaceState(null, '', '#' + a.dataset.tab);
       tabsEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }));
-    const fromHash = () => { const h = location.hash.slice(1); const k = h === 'ratings' ? 'reviews' : h; if (['description', 'specs', 'reviews'].includes(k)) { showTab(k); setTimeout(() => tabsEl.scrollIntoView({ block: 'start' }), 60); } };
+    const fromHash = () => { const h = location.hash.slice(1); const k = h === 'ratings' ? 'reviews' : h; if (['description', 'specs', 'offers', 'reviews'].includes(k)) { showTab(k); setTimeout(() => tabsEl.scrollIntoView({ block: 'start' }), 60); } };
     moveInd(); addEventListener('resize', moveInd); (document.fonts ? document.fonts.ready : Promise.resolve()).then(moveInd); fromHash();
 
     // reviews: write + list (saved in this browser only)
@@ -974,14 +982,19 @@
     document.title = 'Sign in — Amazon.in Redesign Concept';
     mount.innerHTML = `
     <div class="auth">
-      <div class="auth__side">
-        <p class="eyebrow">Design concept</p>
-        <h1>Welcome back to a calmer way to shop.</h1>
-        <ul class="auth__perks">
-          <li>${ICON.check}<span>Track orders and returns in one place</span></li>
-          <li>${ICON.check}<span>Save products to your wish list</span></li>
-          <li>${ICON.check}<span>Check out faster with saved addresses</span></li>
-        </ul>
+     <div class="auth__stage" id="authStage">
+      <div class="auth__side auth__art">
+        <i class="orb orb--a" aria-hidden="true"></i><i class="orb orb--b" aria-hidden="true"></i><i class="orb orb--c" aria-hidden="true"></i>
+        <div class="auth__copy">
+          <p class="eyebrow">Design concept</p>
+          <h1 id="authH1">Welcome back to a calmer way to shop.</h1>
+          <p class="auth__sub" id="authSub">Your orders, returns and wish list are right where you left them.</p>
+          <ul class="auth__perks">
+            <li>${ICON.check}<span>Track orders and returns in one place</span></li>
+            <li>${ICON.check}<span>Save products to your wish list</span></li>
+            <li>${ICON.check}<span>Check out faster with saved addresses</span></li>
+          </ul>
+        </div>
       </div>
       <section class="auth__card" aria-labelledby="auth-h">
         <p class="auth__demo"><strong>Design concept.</strong> This is not Amazon and has no real accounts. Any details work, nothing is sent anywhere and passwords are never saved — please don’t enter your real Amazon password.</p>
@@ -1015,18 +1028,28 @@
         </form>
         <p class="auth__fine">By continuing you agree to the Conditions of Use and Privacy Notice (placeholders in this concept).</p>
       </section>
+     </div>
     </div>`;
 
     const si = $('#siForm'), cr = $('#crForm');
-    function setMode(m, focus = true) {
-      mode = m;
-      $$('.auth__tabs .tab').forEach(t => { const on = t.dataset.mode === m; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
-      moveInd();
-      si.hidden = m !== 'signin'; cr.hidden = m !== 'create';
-      try { history.replaceState(null, '', m === 'create' ? `login.html?mode=create${qs.get('next') ? '&next=' + encodeURIComponent(qs.get('next')) : ''}` : `login.html${qs.get('next') ? '?next=' + encodeURIComponent(qs.get('next')) : ''}`); } catch (e) { /* file:// */ }
-      if (focus) setTimeout(() => ($(m === 'create' ? '#crName' : ($('#siStep2').hidden ? '#siId' : '#siPw')) || {}).focus?.(), 30);
+    const stage = $('#authStage');
+    const COPY = { signin: ['Welcome back to a calmer way to shop.', 'Your orders, returns and wish list are right where you left them.'], create: ['Hello, friend. Let’s set up your account.', 'It takes a minute — and your first order gets a welcome offer.'] };
+    function setMode(m, focus = true, animate = false) {
+      if (animate && m === mode) return;
+      const apply = () => {
+        mode = m;
+        $$('.auth__tabs .tab').forEach(t => { const on = t.dataset.mode === m; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+        si.hidden = m !== 'signin'; cr.hidden = m !== 'create';
+        stage.classList.toggle('is-create', m === 'create');
+        $('#authH1').textContent = COPY[m][0]; $('#authSub').textContent = COPY[m][1];
+        moveInd();
+        try { history.replaceState(null, '', m === 'create' ? `login.html?mode=create${qs.get('next') ? '&next=' + encodeURIComponent(qs.get('next')) : ''}` : `login.html${qs.get('next') ? '?next=' + encodeURIComponent(qs.get('next')) : ''}`); } catch (e) { /* file:// */ }
+        if (focus) setTimeout(() => ($(m === 'create' ? '#crName' : ($('#siStep2').hidden ? '#siId' : '#siPw')) || {}).focus?.(), animate ? 40 : 30);
+      };
+      if (animate && window.Liquid && !reduceMotion) { if (setMode.busy) return; setMode.busy = true; Liquid.run(stage, { dir: m === 'create' ? 1 : -1, dur: 1000, color: '#131921', accent: '#ff9900', mid: apply, done: () => { setMode.busy = false; } }); }
+      else apply();
     }
-    $('.auth__tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) setMode(t.dataset.mode); });
+    $('.auth__tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) setMode(t.dataset.mode, true, true); });
     setMode(mode, false);
     addEventListener('resize', moveInd);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
@@ -1356,6 +1379,7 @@
   if (PAGE === 'login') renderLogin();
   if (PAGE === 'account') renderAccount();
   if (window.PAGES && window.PAGES[PAGE]) window.PAGES[PAGE](A);
+  if (window.OFFERS && PAGE !== 'product' && PAGE !== 'offers') window.OFFERS.mount(PAGE);
   startCountdown();
   initReveal();
   initPause();
