@@ -36,8 +36,8 @@
       tc: ['Valid on HDFC Bank credit and debit cards.', 'Minimum order value ₹5,000. Maximum discount ₹1,500 per card per month.', 'Applied automatically at payment.'] },
     { id: 'icici5', type: 'bank', cats: 'all', min: 1999, title: '5% instant discount with ICICI and SBI cards', detail: 'Up to ₹750 off on orders of ₹1,999 and above', save: p => cap(p.price * .05, 750),
       tc: ['Valid on ICICI Bank and SBI credit cards.', 'Minimum order value ₹1,999. Maximum discount ₹750 per order.', 'Applied automatically at payment.'] },
-    { id: 'ap5', type: 'cashback', cats: 'all', min: 1000, title: '5% back with the Amazon Pay card', detail: 'Up to ₹1,000 back as Amazon Pay balance', save: null,
-      tc: ['Credited as Amazon Pay balance within 3 days of delivery.', 'Maximum ₹1,000 per month.'] },
+    { id: 'ap5', type: 'cashback', cats: 'all', min: 1000, title: '5% back with the AMZN Pay card', detail: 'Up to ₹1,000 back as AMZN Pay balance', save: null,
+      tc: ['Credited as AMZN Pay balance within 3 days of delivery.', 'Maximum ₹1,000 per month.'] },
     { id: 'emi6', type: 'emi', cats: 'all', min: 3000, title: 'No-cost EMI for 6 months', detail: p => p ? `From ${inr(p.price / 6)} a month on select cards` : 'On orders of ₹3,000 and above, on select cards', save: null,
       tc: ['Available on select credit cards for orders of ₹3,000 and above.', 'The interest charged by the bank is passed back as an instant discount.', 'Choose EMI at payment.'] },
     { id: 'xmob', type: 'exchange', cats: ['mobiles'], min: 0, title: 'Exchange your old phone', detail: 'Up to ₹12,000 off, depending on model and condition', save: null,
@@ -79,7 +79,7 @@
       { icon: 'coupon', tag: 'First order', title: '₹100 off with WELCOME100', sub: 'On orders above ₹999', href: O + '#coupon' },
       { icon: 'emi', tag: 'No-cost EMI', title: 'Pay over 6 months', sub: 'On orders of ₹3,000 and above', href: O + '#emi' }
     ],
-    audio:     { icon: 'cashback', tag: 'Audio offer', title: 'Extra 5% off with code TECH5', sub: 'Plus 5% back with the Amazon Pay card', href: O + '?cat=audio' },
+    audio:     { icon: 'cashback', tag: 'Audio offer', title: 'Extra 5% off with code TECH5', sub: 'Plus 5% back with the AMZN Pay card', href: O + '?cat=audio' },
     mobiles:   { icon: 'exchange', tag: 'Phone offer', title: 'Exchange up to ₹12,000 + no-cost EMI', sub: 'On every phone in this store', href: O + '?cat=mobiles' },
     laptops:   { icon: 'exchange', tag: 'Laptop offer', title: 'Exchange up to ₹8,000 + 10% off with HDFC', sub: 'Plus a 1-year extended warranty option', href: O + '?cat=laptops' },
     wearables: { icon: 'cashback', tag: 'Wearable offer', title: 'Extra 5% off with code TECH5', sub: 'And exchange your old watch for up to ₹3,000', href: O + '?cat=wearables' },
@@ -167,7 +167,7 @@
     const STORE = { fashion: 'footwear.html', clothing: 'clothing.html', laptops: 'laptops.html', bags: 'bags.html' };
     const shopHref = c => STORE[c] || `category.html?cat=${c}`;
     const applies = d => cat === 'all' || d.cats === 'all' || d.cats.includes(cat);
-    document.title = 'Offers — Amazon.in Redesign Concept';
+    document.title = 'Offers — AMZN Redesign Concept';
     mount.innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>›</span><span aria-current="page">Offers</span></nav>
       <header class="cathead ohead"><div><span class="eyebrow">Offers</span><h1>Every offer, one calm page.</h1><p class="lead">Bank offers, coupons, EMI and exchange — grouped, labelled and easy to copy. Nothing hidden, nothing flashing.</p></div></header>

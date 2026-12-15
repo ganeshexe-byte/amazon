@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Product — Amazon.in Redesign Concept</title>
-  <meta name="description" content="Product page from the Amazon.in redesign concept: zoom gallery, delivery check, sticky buy box and related products.">
+  <title>Product — AMZN Redesign Concept</title>
+  <meta name="description" content="Product page from the AMZN redesign concept: zoom gallery, delivery check, sticky buy box and related products.">
   <meta name="theme-color" content="#131921">
   <!-- Set the theme BEFORE first paint so there is no flash -->
   <script>
     (function () {
       var d = document.documentElement; d.classList.add('js');
-      try { if (sessionStorage.getItem('liq') === '1') { d.classList.add('liq-cover'); setTimeout(function () { d.classList.remove('liq-cover'); }, 3000); } } catch (e) {}
       try {
         var t = localStorage.getItem('theme');
         if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -27,7 +26,6 @@
   <script src="laptops.js" defer></script>
   <script src="clothing.js" defer></script>
   <script src="offers.js" defer></script>
-  <script src="liquid.js" defer></script>
   <script src="photos.js" defer></script>
   <script src="app.js" defer></script>
   <script src="agent.js" defer></script>

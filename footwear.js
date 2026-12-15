@@ -377,7 +377,7 @@
   const PAGES = (window.PAGES = window.PAGES || {});
   PAGES.footwear = A => {
     const mount = document.getElementById('fwPage'); if (!mount) return;
-    document.title = 'Footwear — shoes, sandals & chappals for men, women and kids — Amazon.in Redesign Concept';
+    document.title = 'Footwear — shoes, sandals & chappals for men, women and kids — AMZN Redesign Concept';
     const ITEMS = FW.slice().sort((a, b) => score(b) - score(a));
     const byId = {}; ITEMS.forEach(p => { byId[p.id] = p; });
     const art = p => window.itemArt(p, 0);

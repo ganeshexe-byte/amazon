@@ -1,5 +1,5 @@
 /* ==========================================================
-   Amazon.in redesign — app.js
+   AMZN redesign — app.js
    Vanilla JavaScript, no libraries.
    Powers: shared header/footer, live search, cart drawer,
    dark/light theme, hero carousel, deal filters, product pages.
@@ -123,9 +123,10 @@
   function mountLayout() {
     $('#siteHeader').outerHTML = `
     <a class="skip" href="#main">Skip to content</a>
+    <div class="concept-bar" role="note"><b>Design concept</b> — not a real store. No payments are taken and there are no real accounts.</div>
     <header class="header" id="header">
       <div class="container header__main">
-        <a href="index.html" class="brand" aria-label="Amazon.in home">amazon<span>.in</span></a>
+        <a href="index.html" class="brand" aria-label="AMZN home">AMZN<span>.in</span></a>
         <button class="location" type="button" aria-label="Choose delivery location">${ICON.pin}<span>Deliver to<strong>Bengaluru 560001</strong></span></button>
         <form class="search" role="search" id="searchForm" autocomplete="off">
           <label class="sr-only" for="q">Search products</label>
@@ -160,7 +161,7 @@
     <footer class="footer">
       <div class="container footer__grid">
         <div><h4>Get to know us</h4><ul><li><a href="#">About us</a></li><li><a href="#">Careers</a></li><li><a href="#">Press</a></li><li><a href="#">Sustainability</a></li></ul></div>
-        <div><h4>Make money with us</h4><ul><li><a href="#">Sell on Amazon</a></li><li><a href="#">Become an affiliate</a></li><li><a href="#">Advertise</a></li><li><a href="#">Deliver with us</a></li></ul></div>
+        <div><h4>Make money with us</h4><ul><li><a href="#">Sell on AMZN</a></li><li><a href="#">Become an affiliate</a></li><li><a href="#">Advertise</a></li><li><a href="#">Deliver with us</a></li></ul></div>
         <div><h4>Payments</h4><ul><li><a href="#">Credit and debit cards</a></li><li><a href="#">UPI</a></li><li><a href="#">EMI options</a></li><li><a href="#">Gift cards</a></li></ul></div>
         <div><h4>Help</h4><ul><li><a href="account.html">Your account</a></li><li><a href="account.html#orders">Track orders</a></li><li><a href="help.html#returns">Returns centre</a></li><li><a href="help.html">Contact us</a></li></ul></div>
       </div>
@@ -628,7 +629,7 @@
       mount.innerHTML = `<div class="notfound"><h1>We couldn’t find that product</h1><p>It may not exist in this concept.</p><a class="btn btn--primary" href="index.html#deals">Back to deals</a></div>`;
       return;
     }
-    document.title = `${p.brand} ${p.name} — Amazon.in Redesign Concept`;
+    document.title = `${p.brand} ${p.name} — AMZN Redesign Concept`;
     const emi = p.price >= 5000 ? `<p class="emi"><b>No-cost EMI</b> from ${inr(Math.round(p.price / 6))}/month on select cards</p>` : '';
     const low = p.stock <= 10;
     const bars = dist(p.rating).map((v, i) => [5 - i, dist(p.rating)[4 - i]]);
@@ -689,7 +690,7 @@
         <label class="qtyrow" for="qty">Quantity <select id="qty">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option>${n}</option>`).join('')}</select></label>
         <button class="btn btn--primary btn--block" type="button" id="addBtn">Add to cart</button>
         <button class="btn btn--orange btn--block" type="button" id="buyBtn">Buy now</button>
-        <ul class="secure"><li>🔒 Secure transaction</li><li>🚚 Ships from Amazon</li><li>↩️ 10-day returns</li></ul>
+        <ul class="secure"><li>🔒 Secure transaction</li><li>🚚 Ships from AMZN</li><li>↩️ 10-day returns</li></ul>
       </aside>
     </section>
 
@@ -886,7 +887,7 @@
     const mount = $('#catPage'), qs = new URLSearchParams(location.search);
     let cat = qs.get('cat'); if (!CATS[cat]) cat = 'mobiles';
     if (STORE_PAGE[cat]) { location.replace(STORE_PAGE[cat] + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
-    document.title = `${CATS[cat]} — Amazon.in Redesign Concept`;
+    document.title = `${CATS[cat]} — AMZN Redesign Concept`;
     $$('#catbar a[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === cat));
     /* optional filters the shopping assistant (or a shared link) can pass: ?min=&max=&sub= */
     const pmin = +qs.get('min') || 0, pmax = +qs.get('max') || Infinity, sub = qs.get('sub') || '';
@@ -979,7 +980,7 @@
     const mount = $('#authPage'), qs = new URLSearchParams(location.search), next = safeNext(qs.get('next'));
     if (getUser()) { location.replace(next); return; }
     let mode = qs.get('mode') === 'create' ? 'create' : 'signin', ident = '';
-    document.title = 'Sign in — Amazon.in Redesign Concept';
+    document.title = 'Sign in — AMZN Redesign Concept';
     mount.innerHTML = `
     <div class="auth">
      <div class="auth__stage" id="authStage">
@@ -997,7 +998,7 @@
         </div>
       </div>
       <section class="auth__card" aria-labelledby="auth-h">
-        <p class="auth__demo"><strong>Design concept.</strong> This is not Amazon and has no real accounts. Any details work, nothing is sent anywhere and passwords are never saved — please don’t enter your real Amazon password.</p>
+        <p class="auth__demo"><strong>Design concept.</strong> This is not a real store and has no real accounts. There are no passwords here — type any name or email to look around. Nothing is sent anywhere.</p>
         <h2 id="auth-h" class="sr-only">Sign in or create an account</h2>
         <div class="tabs auth__tabs" role="tablist" aria-label="Account">
           <span class="tabs__ind" aria-hidden="true"></span>
@@ -1008,22 +1009,13 @@
         <form id="siForm" novalidate>
           <div id="siStep1">
             ${field('siId', 'Email or mobile number', 'type="text" autocomplete="username" placeholder="you@example.com or 98765 43210"')}
-            <button class="btn btn--primary btn--block" type="submit">Continue</button>
-          </div>
-          <div id="siStep2" hidden>
-            <p class="auth__who"><span id="siWho"></span><button type="button" class="link-btn" id="siChange">Change</button></p>
-            ${field('siPw', 'Password', 'type="password" autocomplete="current-password"', pwToggle('siPw'))}
-            <button class="btn btn--primary btn--block" type="submit" id="siGo">Sign in</button>
-            <button type="button" class="link-btn" id="siForgot">Forgot your password?</button>
+            <button class="btn btn--primary btn--block" type="submit" id="siGo">Continue</button>
           </div>
         </form>
 
         <form id="crForm" novalidate hidden>
           ${field('crName', 'Your name', 'type="text" autocomplete="name"')}
           ${field('crId', 'Mobile number or email', 'type="text" autocomplete="username"')}
-          ${field('crPw', 'Password', 'type="password" autocomplete="new-password" placeholder="At least 8 characters"', pwToggle('crPw'))}
-          <div class="meter" id="crMeter" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <p class="meter__txt" id="crMeterTxt">Use 8+ characters with a mix of letters, numbers and symbols.</p>
           <button class="btn btn--primary btn--block" type="submit" id="crGo">Create your account</button>
         </form>
         <p class="auth__fine">By continuing you agree to the Conditions of Use and Privacy Notice (placeholders in this concept).</p>
@@ -1044,7 +1036,7 @@
         $('#authH1').textContent = COPY[m][0]; $('#authSub').textContent = COPY[m][1];
         moveInd();
         try { history.replaceState(null, '', m === 'create' ? `login.html?mode=create${qs.get('next') ? '&next=' + encodeURIComponent(qs.get('next')) : ''}` : `login.html${qs.get('next') ? '?next=' + encodeURIComponent(qs.get('next')) : ''}`); } catch (e) { /* file:// */ }
-        if (focus) setTimeout(() => ($(m === 'create' ? '#crName' : ($('#siStep2').hidden ? '#siId' : '#siPw')) || {}).focus?.(), animate ? 40 : 30);
+        if (focus) setTimeout(() => ($(m === 'create' ? '#crName' : '#siId') || {}).focus?.(), animate ? 40 : 30);
       };
       if (animate && window.Liquid && !reduceMotion) { if (setMode.busy) return; setMode.busy = true; Liquid.run(stage, { dir: m === 'create' ? 1 : -1, dur: 1000, color: '#131921', accent: '#ff9900', mid: apply, done: () => { setMode.busy = false; } }); }
       else apply();
@@ -1054,42 +1046,23 @@
     addEventListener('resize', moveInd);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd);
 
-    mount.addEventListener('click', e => {                              // show / hide password
-      const b = e.target.closest('.pw-toggle'); if (!b) return;
-      const i = $('#' + b.dataset.pw), show = i.type === 'password';
-      i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
-    $('#siChange').addEventListener('click', () => { $('#siStep2').hidden = true; $('#siStep1').hidden = false; $('#siPw').value = ''; $('#siId').focus(); });
-    $('#siForgot').addEventListener('click', () => toast('Demo only — no reset email is sent.'));
-
     function enter(name, id, btn) {
-      store.set('user', { name, id, since: Date.now() });                // the password is never stored
+      store.set('user', { name, id, since: Date.now() });                // no passwords exist in this concept
       try { sessionStorage.setItem('agent:greet', '1'); } catch (e) { /* private mode */ }   // the shopping assistant opens on the next page
       btn.disabled = true; btn.innerHTML = `${ICON.check} Signed in`;
       setTimeout(() => { location.href = next; }, reduceMotion ? 50 : 650);
     }
     si.addEventListener('submit', e => {
       e.preventDefault();
-      if (!$('#siStep1').hidden) {
-        const v = $('#siId').value.trim();
-        if (!setErr('siId', isEmail(v) || isMobile(v) ? '' : 'Enter a valid email address or 10-digit mobile number.')) return;
-        ident = v; $('#siWho').textContent = v; $('#siStep1').hidden = true; $('#siStep2').hidden = false; $('#siPw').focus();
-        return;
-      }
-      if (!setErr('siPw', $('#siPw').value.length >= 6 ? '' : 'Password must be at least 6 characters.')) return;
-      enter(nameFrom(ident), ident, $('#siGo'));
-    });
-    const score = v => (v.length >= 8) + (/[a-z]/.test(v) && /[A-Z]/.test(v)) + /\d/.test(v) + /[^A-Za-z0-9]/.test(v);
-    $('#crPw').addEventListener('input', e => {
-      const s = score(e.target.value); $('#crMeter').dataset.s = e.target.value ? s : 0;
-      $('#crMeterTxt').textContent = !e.target.value ? 'Use 8+ characters with a mix of letters, numbers and symbols.' : ['Too weak', 'Weak', 'Okay', 'Good', 'Strong'][s];
+      const v = $('#siId').value.trim();
+      if (!setErr('siId', isEmail(v) || isMobile(v) ? '' : 'Enter a valid email address or 10-digit mobile number.')) return;
+      enter(nameFrom(v), v, $('#siGo'));
     });
     cr.addEventListener('submit', e => {
       e.preventDefault();
-      const n = $('#crName').value.trim(), id = $('#crId').value.trim(), pw = $('#crPw').value;
+      const n = $('#crName').value.trim(), id = $('#crId').value.trim();
       const ok = [setErr('crName', n.length >= 2 ? '' : 'Enter your name.'),
-        setErr('crId', isEmail(id) || isMobile(id) ? '' : 'Enter a valid email address or 10-digit mobile number.'),
-        setErr('crPw', pw.length >= 8 ? '' : 'Use at least 8 characters.')];
+        setErr('crId', isEmail(id) || isMobile(id) ? '' : 'Enter a valid email address or 10-digit mobile number.'),]; 
       if (ok.every(Boolean)) enter(n, id, $('#crGo'));
     });
   }
@@ -1098,7 +1071,7 @@
   function renderAccount() {
     const mount = $('#acctPage'); let u = getUser();
     if (!u) { location.replace('login.html?next=' + encodeURIComponent('account.html' + location.hash)); return; }
-    document.title = 'Your account — Amazon.in Redesign Concept';
+    document.title = 'Your account — AMZN Redesign Concept';
     const SECS = [['overview', 'Overview'], ['orders', 'Your orders'], ['wishlist', 'Wish list'], ['addresses', 'Addresses'], ['security', 'Login & security'], ['payments', 'Payment options']];
     const PAY = [['upi', 'UPI', 'Pay with any UPI app'], ['card', 'Credit & debit cards', 'Visa, Mastercard, RuPay'], ['nb', 'Net banking', 'All major banks'], ['emi', 'EMI', 'No-cost EMI on select cards'], ['cod', 'Cash on delivery', 'Pay when it arrives']];
     const ago = d => new Date(Date.now() - d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -1123,7 +1096,7 @@
     const panels = {
       overview() {
         const cards = [['orders', '📦', 'Your orders', 'Track, return or buy things again'], ['wishlist', '❤️', 'Wish list', 'Everything you’ve saved'],
-          ['addresses', '📍', 'Addresses', 'Edit where your orders go'], ['security', '🔒', 'Login & security', 'Name, password and sign-in'],
+          ['addresses', '📍', 'Addresses', 'Edit where your orders go'], ['security', '🔒', 'Login & security', 'Name and sign-in'],
           ['payments', '💳', 'Payment options', 'UPI, cards, EMI and more'], ['help', '🎧', 'Customer service', 'Talk to a person about orders and returns']];
         const picks = P.filter(p => !wish.has(p.id) && p.home !== false).slice(0, 4);
         return `<header class="acct__hello"><span class="avatar avatar--lg" aria-hidden="true">${esc(initials(u.name))}</span><div><h1>Hello, ${esc(u.name.split(' ')[0])}</h1><p>Member since ${new Date(u.since || Date.now()).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} · manage your orders, addresses and sign-in details.</p></div></header>
@@ -1169,7 +1142,6 @@
             <div class="sec__row"><div><small>Name</small><b id="secName">${esc(u.name)}</b></div><button class="btn btn--outline btn--sm" type="button" id="editName">Edit</button></div>
             <form class="sec__edit" id="nameForm" novalidate hidden>${field('snName', 'Your name', `type="text" autocomplete="name" value="${esc(u.name)}"`)}<div class="aform__acts"><button class="btn btn--primary btn--sm" type="submit">Save</button><button class="btn btn--outline btn--sm" type="button" id="cancelName">Cancel</button></div></form>
             <div class="sec__row"><div><small>Email or mobile</small><b>${esc(u.id || '—')}</b></div><span class="muted">Fixed in this concept</span></div>
-            <div class="sec__row"><div><small>Password</small><b>••••••••</b></div><button class="btn btn--outline btn--sm" type="button" data-demo="Demo only — passwords aren’t stored in this concept.">Edit</button></div>
             <div class="sec__row sec__row--danger"><div><small>Demo data</small><b>Remove everything saved in this browser</b></div><button class="btn btn--outline btn--sm" type="button" id="wipe">Delete &amp; sign out</button></div>
           </div>`;
       },

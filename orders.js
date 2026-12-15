@@ -157,7 +157,7 @@
   });
 
   PG.cart = a => {
-    A = a; const mount = $('#flowPage'); document.title = 'Your cart — Amazon.in Redesign Concept';
+    A = a; const mount = $('#flowPage'); document.title = 'Your cart — AMZN Redesign Concept';
     const draw = () => {
       const cart = A.getCart(), lines = cartLines(cart), s = cartSum(lines);
       if (!lines.length) {
@@ -231,7 +231,7 @@
      CHECKOUT  (address → delivery → payment → review → placed)
      ========================================================== */
   PG.checkout = a => {
-    A = a; const mount = $('#flowPage'); document.title = 'Checkout — Amazon.in Redesign Concept';
+    A = a; const mount = $('#flowPage'); document.title = 'Checkout — AMZN Redesign Concept';
     if (!gate()) return;
     const u = A.getUser();
     const st = { step: 1, addrId: null, newAddr: false, dType: 'Standard', dDay: 0, dSlot: SLOTS[1], pay: null, payLabel: '', placed: null };
@@ -241,7 +241,7 @@
     const dayList = () => [2, 3, 4, 5, 6].map(d => Date.now() + d * DAY);
     const etaTs = () => st.dType === 'Express' ? Date.now() + DAY : st.dType === 'Scheduled' ? dayList()[st.dDay] : Date.now() + 3 * DAY;
     const etaLbl = () => st.dType === 'Express' ? `${fmtDW(etaTs())}, by 9 pm` : st.dType === 'Scheduled' ? `${fmtDW(etaTs())}, ${st.dSlot}` : `${fmtDW(etaTs())}, ${SLOTS[1]}`;
-    const payOpts = [['upi', 'UPI', 'Pay with any UPI app'], ['card', 'Credit or debit card', 'Demo only — please don’t enter real card details'], ['nb', 'Net banking', 'All major banks'], ['emi', 'No-cost EMI', 'On orders of ₹5,000 and above'], ['cod', 'Cash on delivery', 'Pay when it arrives (up to ₹50,000)']];
+    const payOpts = [['upi', 'UPI', 'Pay with any UPI app'], ['card', 'Credit or debit card', 'Concept only — nothing is collected'], ['nb', 'Net banking', 'All major banks'], ['emi', 'No-cost EMI', 'On orders of ₹5,000 and above'], ['cod', 'Cash on delivery', 'Pay when it arrives (up to ₹50,000)']];
 
     const draw = () => {
       if (st.placed) return drawDone();
@@ -320,8 +320,8 @@
       <div class="co__acts"><button class="btn btn--primary" type="button" id="usePay" ${st.pay ? '' : 'disabled'}>Use this payment method</button></div>`;
     }
     const payFields = (k, tot) => ({
-      upi: fld('pUpi', 'UPI ID', 'type="text" autocomplete="off" placeholder="name@bank"', 'For example, ganesh@okbank'),
-      card: `<div class="aform__grid">${fld('pCard', 'Card number', 'type="text" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="0000 0000 0000 0000"')}${fld('pExp', 'Expiry (MM/YY)', 'type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY"')}${fld('pCvv', 'CVV', 'type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••"')}</div>`,
+      upi: `<p class="payform__t">Concept only — no UPI ID is asked for or stored. Choosing this simply shows how the step would look.</p>`,
+      card: `<p class="payform__t">Concept only — no card details are asked for or stored. Choosing this simply shows how the step would look.</p>`,
       nb: `<div class="field"><label for="pBank">Choose your bank</label><div class="field__row"><select id="pBank"><option value="">Select a bank</option><option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Kotak Mahindra Bank</option><option>Canara Bank</option></select></div><p class="field__err" id="pBank-err" role="alert"></p></div>`,
       emi: `<div class="field"><label for="pEmi">Tenure</label><div class="field__row"><select id="pEmi">${[3, 6, 9].map(m => `<option value="${m}">${m} months — ${inr(Math.round(tot / m))}/month, no extra interest</option>`).join('')}</select></div></div>`,
       cod: `<p class="payform__t">Pay in cash or by UPI to the delivery partner. Keep ${inr(tot)} ready.</p>`
@@ -389,14 +389,8 @@
     });
     function usePay() {
       let ok = true;
-      if (st.pay === 'upi') { const v = fieldVal('pUpi').trim(); ok = setErr('pUpi', /^[\w.\-]{2,}@[a-z]{2,}$/i.test(v) ? '' : 'Enter a valid UPI ID, like name@bank.'); st.payLabel = 'UPI'; }
-      else if (st.pay === 'card') {
-        const n = fieldVal('pCard').replace(/\s/g, ''), ex = fieldVal('pExp'), cv = fieldVal('pCvv'), m = /^(\d\d)\/(\d\d)$/.exec(ex);
-        ok = setErr('pCard', /^\d{13,19}$/.test(n) ? '' : 'Enter a valid card number.') && ok;
-        ok = setErr('pExp', m && +m[1] >= 1 && +m[1] <= 12 && (2000 + +m[2]) * 12 + +m[1] >= new Date().getFullYear() * 12 + new Date().getMonth() + 1 ? '' : 'Enter a valid, future expiry date.') && ok;
-        ok = setErr('pCvv', /^\d{3,4}$/.test(cv) ? '' : 'Enter the 3 or 4 digit CVV.') && ok;
-        st.payLabel = 'Card';
-      }
+      if (st.pay === 'upi') { st.payLabel = 'UPI'; }
+      else if (st.pay === 'card') { st.payLabel = 'Card'; }
       else if (st.pay === 'nb') { const b = fieldVal('pBank'); ok = setErr('pBank', b ? '' : 'Choose your bank.'); st.payLabel = b ? `Net banking · ${b}` : ''; }
       else if (st.pay === 'emi') { st.payLabel = `No-cost EMI · ${fieldVal('pEmi')} months`; }
       else if (st.pay === 'cod') { st.payLabel = 'Cash on delivery'; }
@@ -440,7 +434,7 @@
      ========================================================== */
   PG.track = a => {
     A = a; if (!gate()) return; seed();
-    const mount = $('#flowPage'); document.title = 'Track order — Amazon.in Redesign Concept';
+    const mount = $('#flowPage'); document.title = 'Track order — AMZN Redesign Concept';
     let o = qs('order') ? getOrder(qs('order')) : loadOrders()[0];
     if (!o) { mount.innerHTML = `<div class="flowempty"><div class="flowempty__art">${ICO.box}</div><h1>We couldn’t find that order</h1><p>Check the order number, or see all your orders.</p><a class="btn btn--primary" href="account.html#orders">Your orders</a></div>`; return; }
     const oid = o.id; let panel = '';
@@ -480,7 +474,7 @@
           </section>
 
           ${o.refunds.length || o.returns.length ? `<section class="trk__card" aria-labelledby="rfH"><h2 id="rfH">Refunds and returns</h2>
-            ${o.refunds.map(r => `<div class="refund"><div><b>${inr(r.amount)}</b> <span class="stchip stchip--${r.status === 'credited' ? 'done' : 'info'}">${{ credited: 'Refunded', initiated: 'Refund initiated', awaiting_pickup: 'Refund after pickup' }[r.status] || r.status}</span><small>${r.dest === 'wallet' ? 'To Amazon Pay balance' : `To original payment (${esc(o.pay)})`} · ${esc(r.eta)}</small></div>
+            ${o.refunds.map(r => `<div class="refund"><div><b>${inr(r.amount)}</b> <span class="stchip stchip--${r.status === 'credited' ? 'done' : 'info'}">${{ credited: 'Refunded', initiated: 'Refund initiated', awaiting_pickup: 'Refund after pickup' }[r.status] || r.status}</span><small>${r.dest === 'wallet' ? 'To AMZN Pay balance' : `To original payment (${esc(o.pay)})`} · ${esc(r.eta)}</small></div>
               <ol class="mini-steps"><li class="on">Requested</li><li class="${r.status !== 'awaiting_pickup' ? 'on' : ''}">${r.kind === 'return' ? 'Item picked up' : 'Approved'}</li><li class="${r.status === 'credited' ? 'on' : ''}">Money sent</li></ol></div>`).join('')}
             ${o.returns.map(r => `<div class="refund"><div><b>Return ${esc(r.id)}</b> <span class="stchip stchip--info">${r.mode === 'refuse' ? 'Refuse on delivery' : 'Pickup booked'}</span><small>${r.mode === 'refuse' ? 'Hand the package back to the delivery partner without opening it.' : `Pickup ${fmtDW(r.pickup.ts)}, ${esc(r.pickup.slot)}`}${r.resolution === 'replace' ? ' · Replacement requested' : ''}</small></div></div>`).join('')}
           </section>` : ''}
@@ -550,7 +544,7 @@
      ========================================================== */
   PG.cancel = a => {
     A = a; if (!gate()) return; seed();
-    const mount = $('#flowPage'); document.title = 'Cancel or return — Amazon.in Redesign Concept';
+    const mount = $('#flowPage'); document.title = 'Cancel or return — AMZN Redesign Concept';
     let o = getOrder(qs('order') || ''); const mode0 = qs('mode') || 'cancel';
     if (!o) { mount.innerHTML = `<div class="flowempty"><div class="flowempty__art">${ICO.box}</div><h1>We couldn’t find that order</h1><a class="btn btn--primary" href="account.html#orders">Your orders</a></div>`; return; }
     const oid = o.id, k = stageKey(o), tl = `track.html?order=${encodeURIComponent(oid)}`;
@@ -626,7 +620,7 @@
           <div class="refbox"><div class="refbox__row"><span>Items</span><b>${inr(subtotal(o, list))}</b></div>${mode === 'cancel' && !remaining() && o.fee ? `<div class="refbox__row"><span>Delivery fee</span><b>${inr(o.fee)}</b></div>` : ''}<div class="refbox__row refbox__row--t"><span>You’ll get back</span><b>${inr(amt)}</b></div></div>
           <h3 class="h3">Where should the money go?</h3>
           <div class="radios" role="radiogroup" aria-label="Refund destination">
-            <label class="radio ${st.dest === 'wallet' ? 'is-on' : ''}"><input type="radio" name="dest" value="wallet" ${st.dest === 'wallet' ? 'checked' : ''}><span><b>Amazon Pay balance — instantly</b>${mode === 'cancel' ? '<br>Ready to use right away' : '<br>Credited right after pickup'}</span></label>
+            <label class="radio ${st.dest === 'wallet' ? 'is-on' : ''}"><input type="radio" name="dest" value="wallet" ${st.dest === 'wallet' ? 'checked' : ''}><span><b>AMZN Pay balance — instantly</b>${mode === 'cancel' ? '<br>Ready to use right away' : '<br>Credited right after pickup'}</span></label>
             <label class="radio ${st.dest === 'source' ? 'is-on' : ''}"><input type="radio" name="dest" value="source" ${st.dest === 'source' ? 'checked' : ''}><span><b>${esc(srcLbl())}</b><br>${mode === 'cancel' ? '1–3 working days' : '3–5 working days after pickup'}</span></label>
           </div>`}
           <div class="cx__acts cx__acts--eq"><button class="btn btn--danger" type="button" id="confirm">${mode === 'cancel' ? `Cancel ${list.length > 1 ? list.length + ' items' : 'item'}` : mode === 'refuse' ? 'Confirm — I’ll refuse delivery' : 'Confirm return'}</button><a class="btn btn--outline" href="${tl}">Keep my order</a></div>
@@ -657,8 +651,8 @@
         <h1>${mode === 'cancel' ? (list.length > 1 ? 'Items cancelled' : 'Item cancelled') : mode === 'refuse' ? 'Got it — you can refuse delivery' : 'Return booked'}</h1>
         <p class="done__lead">${mode === 'cancel' ? 'It won’t be shipped, and you won’t be charged.' : mode === 'refuse' ? 'When the package arrives, hand it back unopened. We’ll take it from there.' : `We’ll pick it up ${fmtDW(Date.now() + (st.day + 1) * DAY)}, ${esc(st.slot)}.`}</p>
         ${undoable ? `<div class="undo" id="undo" role="status"><span>Changed your mind?</span><b id="undoT">30</b><button class="btn btn--outline btn--sm" type="button" id="undoBtn">Undo</button></div>` : ''}
-        <div class="done__card">${refund ? `<div><small>Refund</small><b>${inr(refund.amount)}</b></div><div><small>To</small><b>${refund.dest === 'wallet' ? 'Amazon Pay balance' : 'Original payment'}</b></div><div><small>${refund.status === 'credited' ? 'Status' : 'Expected'}</small><b>${refund.status === 'credited' ? 'Refunded ✓' : esc(refund.eta)}</b></div>` : `<div><small>Refund</small><b>${noPay() ? 'Nothing to refund' : 'Replacement on its way'}</b></div>`}</div>
-        <ol class="next"><li><b>Right now</b>${mode === 'cancel' ? 'We stop the order and release the items.' : 'We’ve noted your request on the order.'}</li><li><b>${refund ? 'Your money' : 'Next'}</b>${refund ? (refund.status === 'credited' ? 'It’s already in your Amazon Pay balance.' : `We’ll send it to your original payment method — ${esc(refund.eta.toLowerCase())}.`) : 'We’ll keep you posted on the order page.'}</li><li><b>Anything wrong?</b>A person is one tap away — no bot first.</li></ol>
+        <div class="done__card">${refund ? `<div><small>Refund</small><b>${inr(refund.amount)}</b></div><div><small>To</small><b>${refund.dest === 'wallet' ? 'AMZN Pay balance' : 'Original payment'}</b></div><div><small>${refund.status === 'credited' ? 'Status' : 'Expected'}</small><b>${refund.status === 'credited' ? 'Refunded ✓' : esc(refund.eta)}</b></div>` : `<div><small>Refund</small><b>${noPay() ? 'Nothing to refund' : 'Replacement on its way'}</b></div>`}</div>
+        <ol class="next"><li><b>Right now</b>${mode === 'cancel' ? 'We stop the order and release the items.' : 'We’ve noted your request on the order.'}</li><li><b>${refund ? 'Your money' : 'Next'}</b>${refund ? (refund.status === 'credited' ? 'It’s already in your AMZN Pay balance.' : `We’ll send it to your original payment method — ${esc(refund.eta.toLowerCase())}.`) : 'We’ll keep you posted on the order page.'}</li><li><b>Anything wrong?</b>A person is one tap away — no bot first.</li></ol>
         <div class="done__acts"><a class="btn btn--primary" href="${tl}">Back to order</a>${talkBtn(getOrder(oid), 'btn btn--outline')}</div>
       </div>`;
       scrollTo({ top: 0 });
@@ -700,7 +694,7 @@
      HELP CENTRE  — a person first, not a bot
      ========================================================== */
   PG.help = a => {
-    A = a; seed(); const mount = $('#flowPage'); document.title = 'Help centre — Amazon.in Redesign Concept';
+    A = a; seed(); const mount = $('#flowPage'); document.title = 'Help centre — AMZN Redesign Concept';
     const u = A.getUser(), orders = u ? loadOrders() : [];
     let selId = qs('order') || ''; if (selId && !orders.find(o => o.id === selId)) selId = '';
     const topics = [['cancel', 'Cancel or change an order'], ['late', 'My delivery is late'], ['missing', 'Marked delivered, not received'], ['return', 'Return or replace an item'], ['refund', 'Refund status'], ['other', 'Something else']];
@@ -757,7 +751,7 @@
       <section class="help__card" id="faq" aria-labelledby="fqH"><h2 id="fqH">Common questions</h2>
         ${[['How do I cancel an order?', 'Open the order and tap “Cancel items”. Until your order is packed it’s free, instant and takes one tap. You can cancel just one item from a multi-item order, and you get 30 seconds to undo.'],
           ['What if it has already shipped?', 'It can’t be cancelled once it has left the warehouse, but you can refuse delivery at the door, or return it for free once it arrives. You’ll be refunded in full either way.'],
-          ['How fast are refunds?', 'Refunds to your Amazon Pay balance are instant. Refunds to your original payment method take 1–3 working days for cancellations and 3–5 working days after pickup for returns.'],
+          ['How fast are refunds?', 'Refunds to your AMZN Pay balance are instant. Refunds to your original payment method take 1–3 working days for cancellations and 3–5 working days after pickup for returns.'],
           ['How long do I have to return something?', 'Most items can be returned within 10 days of delivery. The order page always shows the exact last day.'],
           ['Can I change the delivery address?', 'Yes — until the order ships. Open the order, then tap “Change address”.']].map(([q, an]) => `<details class="faq"><summary>${q}</summary><p>${an}</p></details>`).join('')}
       </section>
@@ -786,7 +780,7 @@
       const m = msg.toLowerCase(), o = curOrder();
       if (/call back|callback|call me|phone/.test(m)) return agent(`Of course. Use the form below and tell us when — I’ll make sure the agent already has your case ${ticket.id}. <a href="#callback">Go to call back</a>`);
       if (/cancel/.test(m)) return agent(!o ? 'I can help with that. Which order is it — pick one above and I’ll take a look.' : canCancel(o) ? `Order ${esc(o.id)} hasn’t shipped, so cancelling is free and instant. <a class="btn btn--primary btn--sm" href="cancel.html?order=${encodeURIComponent(o.id)}&mode=cancel">Cancel items</a>` : `Order ${esc(o.id)} is already ${esc(status(o).label.toLowerCase())}, so it can’t be cancelled. You can refuse or return it for a full refund: <a href="cancel.html?order=${encodeURIComponent(o.id)}&mode=return">start here</a>.`);
-      if (/refund|money/.test(m)) return agent(o && o.refunds.length ? `Your refund of ${inr(o.refunds[0].amount)} for ${esc(o.id)}: ${esc(o.refunds[0].eta.toLowerCase())}.` : 'Refunds to Amazon Pay balance are instant. To your original payment they take 1–3 working days for cancellations and 3–5 working days after pickup for returns.');
+      if (/refund|money/.test(m)) return agent(o && o.refunds.length ? `Your refund of ${inr(o.refunds[0].amount)} for ${esc(o.id)}: ${esc(o.refunds[0].eta.toLowerCase())}.` : 'Refunds to AMZN Pay balance are instant. To your original payment they take 1–3 working days for cancellations and 3–5 working days after pickup for returns.');
       if (/where|late|delay|track|deliver|arriv/.test(m)) return agent(o ? `Order ${esc(o.id)}: <b>${esc(etaText(o))}</b>. I’ve flagged it to the delivery team on case ${ticket.id}. <a href="track.html?order=${encodeURIComponent(o.id)}">Open tracking</a>` : 'Pick the order above and I’ll look it up straight away.');
       if (/damag|broken|wrong|defect|not working/.test(m)) return agent(`I’m sorry about that. You can return it for a refund or a free replacement — ${o ? `<a href="cancel.html?order=${encodeURIComponent(o.id)}&mode=return">start the return</a>` : 'pick the order above and I’ll take you there'}.`);
       if (/address/.test(m)) return agent(`Until the order ships you can change the address yourself — ${o ? `<a href="track.html?order=${encodeURIComponent(o.id)}#address">change it here</a>` : 'pick the order above'}.`);

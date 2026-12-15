@@ -184,7 +184,7 @@ img.is-fallback { object-fit: contain !important; padding: 12%; background: line
 .header { position: sticky; top: 0; z-index: 50; background: var(--navy-900); color: #fff; transition: box-shadow .4s var(--ease-out); }
 .header.is-scrolled { box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .header__main { display: flex; align-items: center; gap: 20px; height: 68px; }
-.brand { font-size: 26px; font-weight: 700; letter-spacing: -.5px; padding: 4px 8px; border-radius: 8px; }
+.brand { font-size: 26px; font-weight: 800; letter-spacing: .5px; padding: 4px 8px; border-radius: 8px; }
 .brand span { color: var(--orange); font-weight: 400; font-size: 14px; margin-left: 2px; }
 .location, .brand, .hdr-link, .cart { transition: background-color .3s var(--ease-out); }
 .location { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; font-size: 12px; line-height: 1.25; color: #ccc; text-align: left; }
@@ -2134,3 +2134,9 @@ html.liq-cover::after { content: ""; position: fixed; inset: 0; background: #131
   .auth__card { padding: 22px 20px 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+
+
+/* 27. Concept bar — makes it obvious this is a design concept, not a real store */
+.concept-bar { background: #0b1015; color: #aab6c2; font-size: 12px; line-height: 1; text-align: center; padding: 8px 12px; letter-spacing: .1px; }
+.concept-bar b { color: #ff9900; font-weight: 700; }
+@media (max-width: 640px) { .concept-bar { font-size: 11px; padding: 7px 10px; } }

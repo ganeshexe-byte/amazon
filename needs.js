@@ -573,7 +573,7 @@
     const qs = new URLSearchParams(location.search);
     let key = qs.get('need'); if (!NEEDS[key]) key = 'sound';
     const N = NEEDS[key], order = N.subs.map(s => s.k);
-    document.title = `${N.title} — Amazon.in Redesign Concept`;
+    document.title = `${N.title} — AMZN Redesign Concept`;
     const items = P.filter(p => p.need === key).sort((a, b) => order.indexOf(a.sub) - order.indexOf(b.sub));
     let active = order.includes(qs.get('sub')) ? qs.get('sub') : 'all';
     const subItems = k => items.filter(p => p.sub === k);
