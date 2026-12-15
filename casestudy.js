@@ -66,6 +66,7 @@
     ['Filters work only if they are where the eye already is.', 'How might we make narrowing feel like a conversation, not a form?', 'Visible type pills, live filters, and a guided assistant that opens the page already filtered.'],
     ['Mistakes should be cheap to undo.', 'How might we make every action reversible?', 'Trash button, Undo toast and “−” at 1 removes in the cart.'],
     ['When something goes wrong, people want a person.', 'How might we make human help the first choice, not the last?', 'Human-first help page and cancel flow with refund summary.'],
+    ['Offers help only when they are easy to find and easy to ignore.', 'How might we show the best offer where the decision is made — and nothing else?', 'One slim offer bar per page, the best saving on the product, and the full list in an Offers tab beside Specifications.'],
     ['Phone shoppers do everything with one thumb.', 'How might we put the essentials within reach?', 'Bottom navigation, 44 px targets, bottom-sheet menus.']
   ];
 
@@ -225,6 +226,7 @@
         <div class="cs__card"><b>Calmer home page</b><p>One hero message and one action; category circles; live filter tabs; one card system.</p></div>
         <div class="cs__card"><b>Guided shopping</b><p>A shopping assistant asks follow-ups (who, type, size, budget) and opens the page already filtered.</p></div>
         <div class="cs__card"><b>Sizes for everyone</b><p>Clothing and footwear for men, women and kids, from small to plus sizes, with size charts and “find my size”.</p></div>
+        <div class="cs__card"><b>Offers, quietly</b><p>One slim, clickable offer bar per page and an Offers tab on every product — bank, EMI, exchange and coupons, without a wall of banners.</p></div>
         <div class="cs__card"><b>Safe cart</b><p>Remove with one tap, Undo, and clear delivery and price before payment.</p></div>
         <div class="cs__card"><b>Human-first help</b><p>Order tracking, cancel with refund summary, and a clear way to talk to a person.</p></div>
         <div class="cs__card"><b>Made for thumbs</b><p>Bottom navigation, 44 px targets, bottom sheets and smooth, light animation.</p></div>
@@ -260,5 +262,7 @@
     });
     show('overview');
   }
-  window.CaseStudy = { mount, TABS };
+  window.CaseStudy = { mount, TABS,
+    DATA: { RESEARCH_IS_ILLUSTRATIVE, BRIEF, METHOD, QUESTIONS, PEOPLE, THEMES, QUOTES, PERSONAS, INSIGHTS, FLOWS, TASKS, SUS, FIXES, NEXT },
+    wf: { before: wfBefore, after: wfAfter, product: wfProduct, mobile: wfMobile, legend, BEFORE_LEGEND, AFTER_LEGEND, PRODUCT_LEGEND, MOBILE_LEGEND } };
 })();

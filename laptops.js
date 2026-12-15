@@ -164,7 +164,7 @@
 
   window.registerShop({
     page: 'laptops', file: 'laptops.html', mountId: 'lapPage', cat: 'laptops', label: 'Laptops', accent: '#ff9900',
-    title: 'Laptops — gaming, thin & light, 2-in-1, business and student — AMZN Redesign Concept',
+    title: 'Laptops — gaming, thin & light, 2-in-1, business and student — Bazario Redesign Concept',
     items: LAPS, typeOf: p => p.shop.type,
     types: TYPE_ORDER.map(k => ({ k, pill: T[k].pill, label: T[k].label, rep: (find(k) || {}).id, tips: TIPS[k] })),
     hero: { kick: 'Laptops store', h1: 'Find the laptop that fits your work.', lead: 'Student, thin & light, gaming, 2-in-1, business and creator laptops — filter by processor, memory, storage, screen size and graphics.',

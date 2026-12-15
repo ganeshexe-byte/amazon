@@ -409,7 +409,7 @@
   };
   window.registerShop({
     page: 'clothing', file: 'clothing.html', mountId: 'clothPage', cat: 'clothing', label: 'Clothing', accent: '#ff9900',
-    title: 'Clothing — men, women & kids, small to plus size — AMZN Redesign Concept',
+    title: 'Clothing — men, women & kids, small to plus size — Bazario Redesign Concept',
     items: CLOTHES, typeOf: p => p.cl.type, whoOf: p => p.cl.who,
     who: [['all', 'Everyone'], ['men', 'Men'], ['women', 'Women'], ['kids', 'Kids']],
     types: TYPE_ORDER.map(k => ({ k, pill: T[k].pill, label: T[k].label, rep: (find(k, REP_WHO[k] || 'men') || {}).id, tips: T[k].tips })),

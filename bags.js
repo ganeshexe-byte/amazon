@@ -254,7 +254,7 @@
 
   window.registerShop({
     page: 'bags', file: 'bags.html', mountId: 'bagPage', cat: 'bags', label: 'Bags', accent: '#ff9900',
-    title: 'Bags — backpacks, laptop bags, side bags, luggage & more — AMZN Redesign Concept',
+    title: 'Bags — backpacks, laptop bags, side bags, luggage & more — Bazario Redesign Concept',
     items: BAGS, typeOf: p => p.shop.type, whoOf: p => p.shop.who,
     who: [['all', 'All bags'], ['men', 'Men'], ['women', 'Women'], ['kids', 'Kids']],
     types: TYPE_ORDER.map(k => ({ k, pill: T[k].pill, label: T[k].label, rep: (find(k) || {}).id, tips: TIPS[k] })),

@@ -1,5 +1,5 @@
 /* ==========================================================
-   AMZN redesign — app.js
+   Bazario redesign — app.js
    Vanilla JavaScript, no libraries.
    Powers: shared header/footer, live search, cart drawer,
    dark/light theme, hero carousel, deal filters, product pages.
@@ -126,7 +126,7 @@
     <div class="concept-bar" role="note"><b>Design concept</b> — not a real store. No payments are taken and there are no real accounts.</div>
     <header class="header" id="header">
       <div class="container header__main">
-        <a href="index.html" class="brand" aria-label="AMZN home">AMZN<span>.in</span></a>
+        <a href="index.html" class="brand" aria-label="Bazario home">Bazario<span>.in</span></a>
         <button class="location" type="button" aria-label="Choose delivery location">${ICON.pin}<span>Deliver to<strong>Bengaluru 560001</strong></span></button>
         <form class="search" role="search" id="searchForm" autocomplete="off">
           <label class="sr-only" for="q">Search products</label>
@@ -161,7 +161,7 @@
     <footer class="footer">
       <div class="container footer__grid">
         <div><h4>Get to know us</h4><ul><li><a href="#">About us</a></li><li><a href="#">Careers</a></li><li><a href="#">Press</a></li><li><a href="#">Sustainability</a></li></ul></div>
-        <div><h4>Make money with us</h4><ul><li><a href="#">Sell on AMZN</a></li><li><a href="#">Become an affiliate</a></li><li><a href="#">Advertise</a></li><li><a href="#">Deliver with us</a></li></ul></div>
+        <div><h4>Make money with us</h4><ul><li><a href="#">Sell on Bazario</a></li><li><a href="#">Become an affiliate</a></li><li><a href="#">Advertise</a></li><li><a href="#">Deliver with us</a></li></ul></div>
         <div><h4>Payments</h4><ul><li><a href="#">Credit and debit cards</a></li><li><a href="#">UPI</a></li><li><a href="#">EMI options</a></li><li><a href="#">Gift cards</a></li></ul></div>
         <div><h4>Help</h4><ul><li><a href="account.html">Your account</a></li><li><a href="account.html#orders">Track orders</a></li><li><a href="help.html#returns">Returns centre</a></li><li><a href="help.html">Contact us</a></li></ul></div>
       </div>
@@ -629,7 +629,7 @@
       mount.innerHTML = `<div class="notfound"><h1>We couldn’t find that product</h1><p>It may not exist in this concept.</p><a class="btn btn--primary" href="index.html#deals">Back to deals</a></div>`;
       return;
     }
-    document.title = `${p.brand} ${p.name} — AMZN Redesign Concept`;
+    document.title = `${p.brand} ${p.name} — Bazario Redesign Concept`;
     const emi = p.price >= 5000 ? `<p class="emi"><b>No-cost EMI</b> from ${inr(Math.round(p.price / 6))}/month on select cards</p>` : '';
     const low = p.stock <= 10;
     const bars = dist(p.rating).map((v, i) => [5 - i, dist(p.rating)[4 - i]]);
@@ -690,7 +690,7 @@
         <label class="qtyrow" for="qty">Quantity <select id="qty">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option>${n}</option>`).join('')}</select></label>
         <button class="btn btn--primary btn--block" type="button" id="addBtn">Add to cart</button>
         <button class="btn btn--orange btn--block" type="button" id="buyBtn">Buy now</button>
-        <ul class="secure"><li>🔒 Secure transaction</li><li>🚚 Ships from AMZN</li><li>↩️ 10-day returns</li></ul>
+        <ul class="secure"><li>🔒 Secure transaction</li><li>🚚 Ships from Bazario</li><li>↩️ 10-day returns</li></ul>
       </aside>
     </section>
 
@@ -887,7 +887,7 @@
     const mount = $('#catPage'), qs = new URLSearchParams(location.search);
     let cat = qs.get('cat'); if (!CATS[cat]) cat = 'mobiles';
     if (STORE_PAGE[cat]) { location.replace(STORE_PAGE[cat] + (qs.get('brand') ? '?brand=' + encodeURIComponent(qs.get('brand')) : '')); return; }
-    document.title = `${CATS[cat]} — AMZN Redesign Concept`;
+    document.title = `${CATS[cat]} — Bazario Redesign Concept`;
     $$('#catbar a[data-nav]').forEach(a => a.classList.toggle('is-active', a.dataset.nav === cat));
     /* optional filters the shopping assistant (or a shared link) can pass: ?min=&max=&sub= */
     const pmin = +qs.get('min') || 0, pmax = +qs.get('max') || Infinity, sub = qs.get('sub') || '';
@@ -980,7 +980,7 @@
     const mount = $('#authPage'), qs = new URLSearchParams(location.search), next = safeNext(qs.get('next'));
     if (getUser()) { location.replace(next); return; }
     let mode = qs.get('mode') === 'create' ? 'create' : 'signin', ident = '';
-    document.title = 'Sign in — AMZN Redesign Concept';
+    document.title = 'Sign in — Bazario Redesign Concept';
     mount.innerHTML = `
     <div class="auth">
      <div class="auth__stage" id="authStage">
@@ -1071,7 +1071,7 @@
   function renderAccount() {
     const mount = $('#acctPage'); let u = getUser();
     if (!u) { location.replace('login.html?next=' + encodeURIComponent('account.html' + location.hash)); return; }
-    document.title = 'Your account — AMZN Redesign Concept';
+    document.title = 'Your account — Bazario Redesign Concept';
     const SECS = [['overview', 'Overview'], ['orders', 'Your orders'], ['wishlist', 'Wish list'], ['addresses', 'Addresses'], ['security', 'Login & security'], ['payments', 'Payment options']];
     const PAY = [['upi', 'UPI', 'Pay with any UPI app'], ['card', 'Credit & debit cards', 'Visa, Mastercard, RuPay'], ['nb', 'Net banking', 'All major banks'], ['emi', 'EMI', 'No-cost EMI on select cards'], ['cod', 'Cash on delivery', 'Pay when it arrives']];
     const ago = d => new Date(Date.now() - d * 864e5).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
